@@ -1,0 +1,14 @@
+\section{Limitations and Conclusion}
+\label{sec:conclusion}
+
+\paragraph{Limitations.}
+We highlight four clear boundaries of the current system.
+First, while cross-camera persistent static anchoring substantially bounds drift across revisits and multi-viewpoint excursions, strictly one-way trajectories that never revisit any anchored viewing frustum remain limited by causal visual odometry (Sec.~\ref{sec:exp_long}).
+Second, operating on single-resolution $256{\times}256$ input frames constrains fine fingertip precision (\texttt{PA-MPJPE}) on small, distant hands in wide-FOV captures such as HOT3D.
+Third, quantitative wide-angle lens evaluation currently relies on artifact-free inward re-projected synthetic fisheyes, and radial distortion observability weakens when confident 2D--3D correspondences cluster near the optical axis; native fisheye metric-depth benchmarks remain valuable future work.
+Fourth, although both the encoder and query decoder are now strictly block-causal across all $32$ frames ($2.38{\times}10^{-6}$ train--stream parity, $0.00$ future-frame leakage), online inference still updates at two-frame tubelet granularity rather than single-frame zero-latency cadence and relies on cyclic live-ring rollover beyond $32$ frames.
+
+\paragraph{Conclusion.}
+We presented \method{}, an \emph{embodied gauge-closure} framework for online 4D egocentric hand and world reconstruction from uncalibrated video.
+Rather than bolting an external MANO rotation regressor or SLAM pipeline onto a 4D backbone, \method{} formulates semantic interior hand-joint queries and cross-camera static scene queries inside one shared $256{\times}256$ 4D point-query decoder---so \emph{hands supply the metric ruler for the scene, while recurring static scene points maintain a persistent world frame for the moving hands}---and solves every geometric output analytically in closed form: zero-MLP differentiable Swing-IK for articulated MANO rotations ($0$ learned rotation parameters, $0.76\text{M}$ total added parameters), radial-angular optics $\boldsymbol{\kappa}$, global metric scale $s$, wrist placement $\mathbf{t}_w^\star$, and multi-minute world ego-motion $\mathbf{T}_{w\leftarrow t}$.
+On the same 4D backbone, semantic hand querying outperforms direct MANO regression by $2.7\text{--}4.5\times$ ($2.0\text{--}3.56\times$ without Pass-2 refinement), zero-MLP Swing-IK beats a learned rotation MLP on $6/6$ suites in root-relative pose and cuts zero-shot OOD ACE error by $28.6\%$, all-32-frame block-causal decoding with temporal UV propagation slashes late world drift another $16.1\%$, and persistent static anchoring with Max-Min $\mathrm{SE}(3)$ $k$-center eviction cuts drift by $2.8\text{--}4.6\times$ across 131 unbiased holdouts ($10\text{--}21\times$ over $2.0\text{--}2.6$-minute captures) inside a constant $600\,\text{MB}$ KV-cache at $111\text{--}115\,\text{FPS}$ on A100 ($35\,\text{FPS}$ eager; up to $118.1\,\text{FPS}$).

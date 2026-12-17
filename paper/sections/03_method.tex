@@ -1,0 +1,157 @@
+\section{Method}
+\label{sec:method}
+
+\begin{figure*}[t]
+  \centering
+  \fbox{\parbox{0.97\linewidth}{\centering\vspace{2.1cm}
+    \textbf{Figure 2 (Architecture Placeholder):} \emph{Embodied Gauge Closure} inside one shared $256{\times}256$ 4D point-query decoder.
+    (Left) All-32-Frame Block-Causal Encoder \& Decoder partitioning $[1\text{ extra} \mid K_a{=}6\text{ persistent anchor slots} \mid K_l{=}10\text{ causal live ring slots}]$ in a constant $600.1\,\text{MB}$ KV-cache ($2.38{\times}10^{-6}$ parity, $0.0$ future leakage).
+    (Center) Single Shared 4D Decoder \& Point Readout Heads serving two complementary query families: (i) Two-Pass Semantic Interior Hand Queries (closing articulated pose $(\mathbf{R}_g,\mathbf{R}_p)$ via zero-MLP Swing-IK, optical $\boldsymbol{\kappa}$, and metric $s$ gauges) and (ii) Cross-Camera $8{\times}8$ Static Scene Queries fixing $(u,v,t,t)$ while switching $t_{\text{cam}}$ across live and anchor slots (closing world-frame gauge $\mathbf{T}_{w\leftarrow t}$).
+    (Right) Zero-cuSOLVER analytical gauge-closure equations (Eqs.~\eqref{eq:swing_ik}--\eqref{eq:kcenter}).
+  \vspace{2.1cm}}}
+  \caption{\textbf{\method{}: Zero-MLP Embodied Gauge Closure.} Two complementary query families share one 4D visual memory and coordinate decoder so every geometric output---articulated hand rotations, camera optics, global metric scale, and multi-minute world ego-motion---is solved analytically in closed form: \emph{hands supply the metric ruler for the scene, while recurring static scene points maintain a persistent world coordinate frame for the moving hands.}}
+  \label{fig:arch}
+\end{figure*}
+
+Feed-forward 4D point-query models such as Open-D4RT~\cite{d4rt2026} infer rich local spatiotemporal geometry from RGB video, yet leave three fundamental geometric gauge freedoms unclosed: unknown camera optics $\boldsymbol{\kappa}$, arbitrary global metric scale $s\in\mathbb{R}_+$, and unbounded multi-minute world-frame drift $\mathbf{T}_{w\leftarrow t}\in\mathrm{SE}(3)$.
+\method{} closes all three gauges through a single symmetric coupling inside Open-D4RT's shared $256{\times}256$ query-decoder interface: \textbf{hands supply the metric ruler for the scene, while recurring static scene points maintain a persistent world coordinate frame for the moving hands.}
+Given an uncalibrated egocentric RGB stream $\{I_t\}_{t=0}^{N-1}$ ($I_t\in\mathbb{R}^{H\times W\times 3}$, $H{=}W{=}256$), \method{} jointly recovers at each frame $t$: metric bimanual MANO hands $\mathbf{J}^{\text{world}}_{t}\in\mathbb{R}^{2\times 21\times 3}$, radial-angular camera parameters $\boldsymbol{\kappa}=[f_x, f_y, c_x, c_y, \alpha, \beta]$, metric 3D scene geometry, and world-frame camera poses $\mathbf{T}_{w\leftarrow t}\in\mathrm{SE}(3)$ anchored to $\mathbf{T}_{w\leftarrow 0}=\mathbf{I}_4$ (Fig.~\ref{fig:arch}).
+
+\subsection{Semantic Interior Hand Queries \& Zero-MLP Swing-IK}
+\label{sec:method_queries}
+
+The spatiotemporal encoder maps $16$ two-frame tubelets ($32$ frames; $256$ spatial tokens per tubelet plus one aspect-ratio token) into memory tokens $\mathbf{M}\in\mathbb{R}^{4097\times D}$ ($D{=}1280$).
+A shared query decoder $\mathcal{D}(\cdot,\mathbf{M})$ and shared readout heads map any 4D query $\mathbf{q}=(u,v,t_{\text{src}},t_{\text{tgt}},t_{\text{cam}})$ to up-to-scale 3D position $\mathbf{x}\in\mathbb{R}^3$, 2D projection $\mathbf{u}\in[0,1]^2$, visibility $v$, confidence $c$, and local 3D motion $\Delta\mathbf{x}$.
+
+To measure articulated hands inside this exact 3D coordinate gauge without external hand detectors or crops, we decode $42$ learnable bimanual semantic tokens $\mathbf{E}_{\text{hand}}\in\mathbb{R}^{2\times 21\times D}$ in two passes:
+\begin{itemize}
+  \item \textbf{Pass~1 (Camera-Aware Discovery):} Given bootstrap camera parameters $\boldsymbol{\kappa}_{\text{boot}}$ estimated from an $8{\times}8$ static scene grid $\mathbf{P}_{\text{self}}$ (Sec.~\ref{sec:method_gauge}), we unproject a canonical $3{\times}3$ image grid into unit viewing rays, map them through a zero-initialized MLP $\phi_{\text{fov}}(\cdot)$, and sum $\mathbf{E}_{\text{hand}}$, temporal embeddings, and $\phi_{\text{fov}}(\boldsymbol{\kappa}_{\text{boot}})$. Decoding yields initial 2D joint coordinates $\mathbf{u}^{(1)}\in\mathbb{R}^{2\times 21\times 2}$.
+  \item \textbf{Pass~2 (Local RGB Patch \& Relative Ray Refinement):} Re-querying $\mathcal{D}(\cdot,\mathbf{M})$ at $\mathbf{u}^{(1)}$ (or at temporally propagated previous-frame coordinates during high-speed streaming), we add Open-D4RT's native 2D Fourier position encoding and local $9{\times}9$ RGB patch embeddings together with a zero-initialized viewing-ray adapter $\phi_{\text{ray}}(\mathbf{d}_j)$~\cite{ucpe2026}. Each joint ray $\mathbf{d}_j\in\mathbb{S}^2$ is encoded via spherical Fourier features plus relative dot and cross products against both the camera center ray $\mathbf{d}_0$ and the intra-hand mean ray $\bar{\mathbf{d}}_h$. Passing the decoded tokens $\mathbf{h}_q\in\mathbb{R}^{2\times 21\times D}$ through Open-D4RT's shared readout heads yields camera-frame 3D joint queries $\mathbf{X}_{q,\text{raw}}\in\mathbb{R}^{2\times 21\times 3}$, 2D projections $\mathbf{u}_q$, and joint weights $w_j = \sigma(v_j)\sigma(c_j)$.
+\end{itemize}
+
+\paragraph{Zero-MLP Differentiable Closed-Form Swing-IK.}
+Rather than introducing a learned rotation MLP that can shortcut 3D point supervision and overfit training-domain viewpoints, \method{} solves all $16$ MANO rotations $(\mathbf{R}_g, \mathbf{R}_p)\in\mathrm{SO}(3)\times\mathrm{SO}(3)^{15}$ \emph{analytically and differentiably} directly from D4RT's queried 3D joints $\mathbf{X}_{q,\text{raw}}$ (scale-invariant by construction, zero SVD, zero cuSOLVER, $100\%$ CUDA-Graph native):
+\begin{enumerate}
+  \item \textbf{Global wrist orientation $\mathbf{R}_g\in\mathrm{SO}(3)$:} From the $6$ rigid palm landmarks $\mathcal{P}=\{0, 1, 5, 9, 13, 17\}$ (wrist and five base knuckles), we construct an orthonormal right-handed palm frame $\mathbf{R}^{(0)} = \mathbf{F}_{\text{obs}}\mathbf{F}_{\text{rest}}^\top$ (with smooth $\mathbf{I}_3$ fallback on degenerate absent hands) and execute $3$ damped Gauss--Newton $\mathrm{SO}(3)$ refinement steps over weighted root-centered rest and observed palm landmarks $(\mathbf{s}_k, \mathbf{d}_k)$:
+  \begin{equation}
+    \begin{aligned}
+      \mathbf{H}\Delta\boldsymbol{\omega} &= \sum_{k\in\mathcal{P}} w_k (\mathbf{p}_k \times \mathbf{d}_k),\quad \mathbf{p}_k = \mathbf{R}^{(m)}\mathbf{s}_k,\\
+      \mathbf{H} &= \sum_{k\in\mathcal{P}} w_k \big(\|\mathbf{p}_k\|_2^2\mathbf{I}_3 - \mathbf{p}_k\mathbf{p}_k^\top\big) + \lambda_{\text{gn}}\mathbf{I}_3,\\
+      \mathbf{R}^{(m+1)} &= \exp([\Delta\boldsymbol{\omega}]_\times)\mathbf{R}^{(m)},
+    \end{aligned}
+    \label{eq:swing_ik}
+  \end{equation}
+  where each $3{\times}3$ SPD system ($\lambda_{\text{gn}}{=}10^{-3}$) is inverted via an exact closed-form adjugate formula ($1.19{\times}10^{-7}$ max diff vs.\ LU solve; $\min\det\mathbf{R}_g{=}0.999989$; smooth finite gradients even on zero-input hands) and $\exp([\cdot]_\times)$ uses a Taylor-safe small-angle Rodrigues expansion.
+  \item \textbf{Vectorized $3$-depth finger kinematics $\mathbf{R}_p\in\mathrm{SO}(3)^{15}$:} Sweeping three kinematic depths (MCP$\rightarrow$PIP$\rightarrow$DIP) simultaneously across all five fingers and both hands, each observed bone direction $\mathbf{v}_{\text{obs}}$ is transformed into its parent cumulative frame $\tilde{\mathbf{v}} = \mathbf{R}_{\text{cum}}^\top\mathbf{v}_{\text{obs}}$ and aligned to the rest bone $\mathbf{v}_{\text{rest}}$ via the $C^\infty$ algebraic minimal-arc Rodrigues operator:
+  \begin{equation}
+    \mathbf{R}_{\text{loc}}(\mathbf{u}\!\to\!\mathbf{v}) = \mathbf{I}_3 + [\mathbf{c}]_\times + \frac{1}{\max(1 + d,\, 0.08)}[\mathbf{c}]_\times^2,
+    \label{eq:alg_rodrigues}
+  \end{equation}
+  with unit vectors $\mathbf{u},\mathbf{v}$, $\mathbf{c}=\mathbf{u}\times\mathbf{v}$, and $d=\mathbf{u}\cdot\mathbf{v}$ (zero $\mathrm{atan2}$ or $\sqrt{0}$ gradient singularities; smooth clamp above human finger ROM).
+\end{enumerate}
+Only a single $28.2\text{K}$-parameter linear layer maps $[\mathrm{mean}(\mathbf{h}_q),\, \mathbf{h}_{q,0}]$ to per-frame wearer shape $\boldsymbol{\beta}_t = 3\tanh(\cdot)$ and hand presence $p_h$, bringing total added parameters over pretrained Open-D4RT ($1.16\text{B}$) to just $0.76\text{M}$ ($0.065\%$: $53.8\text{K}$ joint tokens, $678.4\text{K}$ UCPE adapters, $28.2\text{K}$ presence/shape linear readout; \emph{zero} learned rotation MLP parameters).
+During clip training, $\boldsymbol{\beta}_t$ is pooled across frames weighted by $p_h$ into $\boldsymbol{\beta}_{\text{seq}}$; during online streaming, visibility-weighted sufficient statistics maintain a denoised running wearer shape $\bar{\boldsymbol{\beta}}_k$ (Eq.~\eqref{eq:slow_gauge}) decoded via MANO~\cite{mano2017} into metric local joints $\mathbf{J}_{\text{local},t}\in\mathbb{R}^{2\times 21\times 3}$ (in meters).
+
+\paragraph{Why Semantic 3D Joint Queries Instead of Direct MANO, Depth Sampling, or 2D PnP?}
+Querying interior 3D hand joints $(\mathbf{X}_{q,\text{raw}}, \mathbf{u}_q)$ before analytical Swing-IK is the prerequisite for embodied gauge closure across three distinct failure modes of alternatives:
+\begin{enumerate}
+  \item \textbf{Occlusion-Robust In-Gauge Measurement (vs.\ Surface-Depth Sampling \& 2D PnP):} Gauging an up-to-scale scene with an anatomical ruler requires measuring the ruler itself in the scene's unknown 3D units. Sampling D4RT's surface depth map $D(u_j,v_j)$ at 2D hand keypoints fails under hand--object grasp occlusion and finger self-occlusion (surface pixels hit the occluding object or dorsal skin, not occluded skeletal joint centers; tracked in \pending{PENDING-SURF-DEPTH}{Sec.~\ref{sec:exp_ablation}}), while 2D PnP confounds focal length and depth under unknown lenses and sits outside the scene's scale gauge. Because $\mathbf{X}_{q,\text{raw}}$ and scene points $\mathbf{P}_{\text{self}}$ exit the exact same \texttt{xyz\_head}, semantic hand queries predict occlusion-robust interior joint centers directly in the scene's raw gauge---canceling unknown scale in Eq.~\eqref{eq:slow_gauge} and feeding close-range 2D--3D correspondences into Eq.~\eqref{eq:ucpe_proj}.
+  \item \textbf{Zero-MLP Equivariance \& Lens-Decoupled Localization (vs.\ Direct MANO Regression):} Direct regression (\texttt{A1} in Sec.~\ref{sec:exp_ablation}) forces a newly initialized MLP to simultaneously invert unknown focal length, fisheye distortion, camera-space depth, and 16 joint rotations, collapsing by $2.0\text{--}3.56\times$ even when Pass-2 RGB refinement is removed from both models (\texttt{A2} vs.\ \texttt{A1}). Delegating cross-lens 2D--3D localization to the pretrained point decoder and solving $(\mathbf{R}_g,\mathbf{R}_p,\boldsymbol{\kappa}, s, \mathbf{t}_w^\star)$ analytically eliminates rotation-MLP overfitting entirely, improving root-relative pose on $6/6$ suites and slashing zero-shot OOD ACE world error by $28.6\%$.
+  \item \textbf{Shared 3D/2D Coordinate Readout Heads:} Unlike direct MANO heads that only share the encoder/decoder trunk, \method{} shares the exact final coordinate readout heads (\texttt{xyz\_head}, \texttt{uv\_head}, \texttt{visibility\_head}) between hand joints and 3D scene points---and with zero-MLP Swing-IK, $100\%$ of MANO pose supervision flows back through \texttt{xyz\_head}---directly transferring pretrained 4D stereo/occlusion priors and heterogeneous $9.2\text{M}$ hand-free depth/SLAM supervision into hand geometry.
+\end{enumerate}
+
+\subsection{Closing the Optical \& Metric Gauges \texorpdfstring{($\boldsymbol{\kappa}, s$)}{(kappa, s)}}
+\label{sec:method_gauge}
+
+\paragraph{Optical Gauge: Closed-Form $4{\times}4$ Radial-Angular Camera Solver.}
+Following spherical camera models~\cite{unik3d2025}, a 3D point $(X,Y,Z)$ with incidence angle $\theta = \mathrm{atan2}(\rho, Z)\in[0, 1.36]$ ($\rho{=}\sqrt{X^2{+}Y^2}$) and azimuth $(c_\phi, s_\phi)=(X/\rho, Y/\rho)$ projects onto pixels $(u_{\text{px}}, v_{\text{px}})$ via
+\begin{equation}
+  r(\theta) = \theta + \alpha(\tan\theta - \theta) + \beta\theta^3, \quad
+  \begin{bmatrix} u_{\text{px}} \\ v_{\text{px}} \end{bmatrix} =
+  \begin{bmatrix} c_x + f_x c_\phi\, r(\theta) \\ c_y + f_y s_\phi\, r(\theta) \end{bmatrix}.
+  \label{eq:ucpe_proj}
+\end{equation}
+Within this angular domain, $(\alpha{=}1,\beta{=}0)$ yields an exact off-center pinhole and $(\alpha{=}0,\beta{=}0)$ yields an exact equidistant fisheye.
+Rewriting Eq.~\eqref{eq:ucpe_proj} with orthogonalized basis columns $\boldsymbol{\Phi}_x = [1,\, c_\phi\tan\theta,\, c_\phi(\tan\theta{-}\theta),\, c_\phi(\theta^3{-}3(\tan\theta{-}\theta))]$ renders estimation linear in $[c_x,\, f_x,\, f_x(\alpha{-}1{+}3\beta),\, f_x\beta]^\top$ (analogously for $y$).
+Using jointly weighted static scene queries ($c_{\text{self}}\exp(-2\|\Delta\mathbf{x}\|)$) and in-frame hand queries ($p_h w_j$), we estimate the camera family parameters in closed form via two ridge-regularized $4{\times}4$ normal equations (or bypass the solver when device calibration is known).
+Inverse unprojection $\mathbf{u}\mapsto\mathbf{d}\in\mathbb{S}^2$ uses three unrolled Newton iterations.
+
+\emph{Assumptions and observability.}
+Because 3D ray directions originate from predicted network queries rather than calibration targets, Eq.~\eqref{eq:ucpe_proj} clamps incidence angles to $\theta \le 1.36\,\text{rad}$ ($\approx 78^\circ$ half-FOV).
+When confident correspondences cluster near the optical axis on a single frame, $\tan\theta - \theta \approx \theta^3/3$ becomes small, weakening single-frame radial distortion constraints so the ridge prior $\mathbf{\Lambda}_{\text{cam}}$ smoothly stabilizes estimation; across an online stream, accumulating unnormalized normal equations (Eq.~\eqref{eq:slow_gauge}) lets wide-FOV frames dominate near-axis frames without output-averaging bias.
+We track center-versus-peripheral ray angular errors in Sec.~\ref{sec:exp_ablation} \pending{PENDING-RAY-ERR}{(center/edge ray diagnostic)}.
+
+\paragraph{Unified Slow-Gauge Sufficient-Statistics MAP Recursion ($\boldsymbol{\kappa}_k, \bar{\boldsymbol{\beta}}_k, s_k$).}
+Because device optics $\boldsymbol{\kappa}$, wearer hand shape $\boldsymbol{\beta}$, and global metric scale $s$ are all time-invariant slow gauge states across a capture, \method{} updates all three via one batch-equivalent online sufficient-statistics MAP recursion over incoming two-frame tubelets $k{=}1,2,\ldots$ (zero host syncs, executing directly inside our CUDA graph).
+Let $\mathcal{E}$ be the $20$ parent--child kinematic bones of a hand, $r_{k,h,e} = \|\mathbf{J}^{\text{local}}_{k,h,e}\|_2 / \|\mathbf{X}^{\text{raw}}_{k,h,e}\|_2$ the metric-to-query bone-length ratio with weight $w_{k,h,e} = p_{k,h}\,w_{k,h,e}^{\text{child}}$, and $w^\beta_{k,h} = p_{k,h}\,\bar{v}_{k,h}$ the visibility-gated hand shape weight:
+\begin{equation}
+  \begin{aligned}
+    (\mathbf{H}_k,\mathbf{g}_k) &= (\mathbf{H}_{k-1},\mathbf{g}_{k-1}) + \!\sum w_i(\boldsymbol{\phi}_i\boldsymbol{\phi}_i^\top,\, \boldsymbol{\phi}_i u_i), \\
+    (\mathbf{B}_k, W^\beta_k) &= (\mathbf{B}_{k-1}, W^\beta_{k-1}) + \!\sum w^\beta_{k,h}(\boldsymbol{\beta}_{k,h},\, 1), \\
+    (N_k, D_k) &= (N_{k-1}, D_{k-1}) + \!\sum w_{k,h,e}(\log r_{k,h,e},\, 1),
+  \end{aligned}
+  \label{eq:slow_gauge}
+\end{equation}
+yielding $\bar{\boldsymbol{\beta}}_k = \mathbf{B}_k / W^\beta_k$, $s_k = \exp(\mathrm{clip}(N_k/D_k,\, \log 0.22,\, \log 1.25))$, and $\boldsymbol{\kappa}_k$ from $(\mathbf{H}_k/\max(W_k,1)+\mathbf{\Lambda}_{\text{cam}})^{-1}(\mathbf{g}_k/\max(W_k,1)+\mathbf{\Lambda}_{\text{cam}}\boldsymbol{\pi}_0)$ (FP64 accumulators for $x, y$), with zero-mean MANO prior $(\mathbf{B}_0, W^\beta_0)=(\mathbf{0}, \lambda_\beta)$ ($\lambda_\beta{=}0.05$) and scale prior $(N_0, D_0)=(\lambda_0\log s_0, \lambda_0)$ ($\lambda_0{=}0.35, s_0{=}0.40$; $\log r$ clamped to $[\log 0.22{-}0.05,\, \log 1.25{+}0.05]$).
+Summing Eq.~\eqref{eq:slow_gauge} over $k{=}1\ldots 16$ matches parallel $32$-frame training identically ($0.00$ max diff for $s_k$, $2.7{\times}10^{-5}$ rel.\ diff for $\boldsymbol{\kappa}_k$): when hands leave the view ($w{\approx}0$), $\bar{\boldsymbol{\beta}}_k$ and $s_k$ smoothly hold their accumulated values and resume updating upon re-entry.
+Scaling $\mathbf{X}_{q}^{\text{metric}} = s_k\mathbf{X}_{q,\text{raw}}$ and $\mathbf{P}^{\text{metric}} = s_k\mathbf{P}_{\text{raw}}$ locks hands, dense scene depth, and camera translation into one metric gauge.
+As shown in Sec.~\ref{sec:exp_ablation}, dynamic bone-length ratios under fixed mean-hand shape ($\boldsymbol{\beta}{=}0$) already capture nearly all average world-hand gains over a fixed constant scale, establishing that the primary gain stems from the anatomical bone-length prior while accumulated per-wearer $\bar{\boldsymbol{\beta}}_k$ specifically mitigates scale inversion on outlier hand sizes.
+
+\paragraph{Camera-Agnostic Unit-Ray Wrist Unification.}
+To place metric local MANO joints $\mathbf{J}_{\text{local}}$ into camera space across arbitrary lenses, we solve a closed-form $3{\times}3$ linear system ($\lambda_{\text{3D}}{=}0.25$) aligning each joint to both its unprojected unit viewing ray $\mathbf{d}_j\in\mathbb{S}^2$ and its metric 3D query:
+\begin{equation}
+  \begin{aligned}
+    \mathbf{t}_w^{\star} = \arg\min_{\mathbf{t}_w \in \mathbb{R}^3}
+    \sum_{j=1}^{21} \tilde{w}_j \Big(
+      &\big\|(\mathbf{I}_3 - \mathbf{d}_j\mathbf{d}_j^\top)(\mathbf{t}_w + \mathbf{J}_j)\big\|_2^2 \\
+      &+ \lambda_{\text{3D}}\big\|\mathbf{t}_w + \mathbf{J}_j - \mathbf{X}_{q,j}^{\text{metric}}\big\|_2^2
+    \Big),
+  \end{aligned}
+  \label{eq:wrist_unify}
+\end{equation}
+giving camera-frame hands $\mathbf{J}^{\text{cam}} = \mathbf{J}_{\text{local}} + \mathbf{t}_w^{\star}$.
+
+\subsection{Closing the Long-Horizon World Gauge \texorpdfstring{($\mathbf{T}_{w\leftarrow t}$)}{(T\_w<-t)}}
+\label{sec:method_streaming}
+
+Static anchoring is not exclusive to point-query transformers: classical SLAM stores explicit 3D map points~\cite{orbslam32021} and learned dense SLAM aligns dual-view pointmaps~\cite{mast3rslam2025}.
+What makes D4RT's query interface~\cite{d4rt2026} uniquely suited to closing the world-frame gauge inside \method{} is that \textbf{where a point is sampled ($t_{\text{src}}$) is independent of which camera frame expresses its 3D coordinates ($t_{\text{cam}}$)}.
+Persistent anchor slots therefore store only \emph{encoded reference-frame memory features and locked world poses}---never an explicit 3D map or descriptor database---while correspondences are freshly sampled on the current $8{\times}8$ pixel grid and batched with Pass-2 hand queries inside the exact same decoder pass.
+
+\paragraph{All-32-Frame Block-Causal Encoder--Decoder \& Constant-Memory KV-Cache.}
+In Open-D4RT's $40$-block encoder, even layers ($20/40$) attend strictly within each $256$-token two-frame tubelet, whereas odd layers ($20/40$) perform cross-tubelet attention.
+We partition the $16$ tubelet slots into $K_a{=}6$ persistent anchor slots ($0\ldots 5$) and $K_l{=}10$ causal live ring slots ($6\ldots 15$), applying a $17{\times}17$ block lower-triangular mask on odd encoder layers over $[\text{extra} \mid \text{anchors } 0\ldots 5 \mid \text{live } 6\ldots 15]$.
+Crucially, we also enforce an exact \textbf{all-32-frame block-causal cross-attention mask} in all $8$ decoder layers: every query at target time $t_q$ (tubelet slot $s_q = \lfloor t_q/2 \rfloor$, or $\max(s_q, s_{\text{cam}})$ for cross-camera queries) attends strictly to $\{\text{extra}\}\cup\{\text{slots } 0\ldots s_q\}$.
+This eliminates future-frame leakage across \emph{all $16$ tubelets} during parallel $32$-frame training: incremental KV-cached encoding and query decoding match parallel block-causal forward within FP32 numerical tolerance ($2.38{\times}10^{-6}$ max difference across all $32$ frames, vs.\ $1.20{\times}10^{-1}$ leak without the decoder mask), and perturbing frames $t{\ge}16$ causes strictly $0.00$ change on all $t{<}16$ Pass-1 UV, Pass-2 UV, and Swing-IK rotation outputs.
+Beyond the $32$-frame window, online deployment operates at two-frame tubelet cadence using cyclic live-ring rollover and dynamic anchor promotion inside a flat $600.1\,\text{MB}$ KV-cache ($3.06\,\text{GB}$ peak VRAM, $28.6\text{--}31.0\,\text{FPS}$ eager on A40 and $35.1\,\text{FPS}$ eager on A100).
+
+Packing active KV slots contiguously into $[\text{extra} \mid \text{active}]$ enables unmasked FlashAttention-2 across all $40$ encoder and $8$ decoder layers inside pre-captured CUDA graphs; pairing this with a single CUDA-graphed post-hand pipeline---fusing zero-cuSOLVER Swing-IK (or legacy MLP readout), \texttt{BimanualMANO}, unified slow-gauge updates, and closed-form $3{\times}3$ adjugate wrist unification ($5.96{\times}10^{-8}$ max diff)---together with a $14$-squaring Shifted Matrix-Squaring Horn~\cite{horn1987} $4{\times}4$ quaternion solver ($7.98{\times}10^{-5}$ max diff vs.\ SVD, $8.34{\times}10^{-7}$ vs.\ $6$-sweep Jacobi, $\sim 42$ GPU ops) fused into a full two-frame FP32 CUDA-graphed Kabsch step ($0.0000\,\text{mm}$ max cam/hand diff vs.\ eager across $600$f for both zero-MLP Swing-IK and MLP readouts), $1\,\text{Hz}$ intrinsics refresh, and low-overhead $1$-tubelet ring overlap accelerates online A100 streaming to $111\text{--}115\,\text{FPS}$ ($8.7\text{--}9.0\,\text{ms/frame}$, up to $118.1\,\text{FPS}$) at $3.05\,\text{GB}$ peak VRAM inside the exact same $600.1\,\text{MB}$ KV-cache.
+
+\paragraph{Cross-Camera Static-Point Kabsch \& Max-Min $\mathrm{SE}(3)$ $k$-Center Eviction.}
+At each incoming frame $t$, we fix the current $8{\times}8$ ($N_g{=}64$) pixel grid $(u_i, v_i, t_{\text{src}}{=}t, t_{\text{tgt}}{=}t)$ and switch only $t_{\text{cam}}$ across $t$ itself and a causal reference set $\mathcal{R}_t = \mathcal{R}_{\text{live}} \cup \mathcal{A}_t$ (recent live frames $\{t{-}1, t{-}4, t{-}8\}$ and all active persistent anchors $\mathcal{A}_t$), batched with Pass-2 hand queries into two decoder passes per tubelet.
+Each point $i$ receives a soft Gaussian hand-exclusion weight $m_i = 1 - \max_{j=1}^{42} p_h w_j \exp(-\|\mathbf{u}_i - \mathbf{u}_{q,j}\|_2^2 / 2\sigma^2)$ ($\sigma{=}0.06$), combined with positive-depth validity, learned co-visibility confidence $c_{i,r}$, and (for anchors) universal-camera frustum gating $\mathbb{I}[\Pi_{\boldsymbol{\kappa}}(\mathbf{P}_{i\rightarrow a})\in[0,1]^2]$.
+Transforming each reference prediction into world space via its locked pose $\mathbf{X}^{w}_{i,r} = \mathbf{T}_{w\leftarrow r}\mathbf{P}^{\text{metric}}_{i\rightarrow r}$, one closed-form differentiable weighted Kabsch solve closes $\mathbf{T}_{w\leftarrow t}$:
+\begin{equation}
+  \mathbf{T}_{w\leftarrow t} = \arg\min_{\mathbf{T}\in\mathrm{SE}(3)}
+  \sum_{r\in\mathcal{R}_t} \sum_{i=1}^{N_g} \alpha_r\, w_{i,r}\,\big\|\mathbf{T}\,\mathbf{P}^{\text{metric}}_{\text{self},t,i} - \mathbf{X}^{w}_{i,r}\big\|_2^2,
+  \label{eq:kabsch}
+\end{equation}
+with $\alpha_r{=}1/|\mathcal{R}_{\text{live}}|$ for live odometry and $\alpha_r{=}1$ for anchors, yielding $\mathbf{J}^{\text{world}}_{t} = \mathbf{T}_{w\leftarrow t}\mathbf{J}^{\text{cam}}_{t}$.
+Slot~0 is permanently pinned to $t{=}0$ ($\mathbf{T}_{w\leftarrow 0}{=}\mathbf{I}_4$).
+Letting $M_{\text{live}}{=}\sum w_{\text{live}}$ and $M_{\text{anc}}{=}\max_{a\in\mathcal{A}}\sum w_a$, whenever $M_{\text{anc}} < 0.35\,M_{\text{live}}$ after a minimum frame gap, the current tubelet and its locked pose $\mathbf{T}_{\text{new}}$ are promoted into the next free slot in $1\ldots K_a{-}1$.
+Once all $K_a$ slots are full during extended multi-room walks, rather than cyclic FIFO overwriting or pure LRU (which evicts distant room landmarks whenever the wearer lingers in a second workspace), let $\mathcal{A}_s = (\mathcal{A}\setminus\{s\})\cup\{\text{new}\}$; we perform a zero-threshold $1$-step greedy \textbf{Max-Min $\mathrm{SE}(3)$ $k$-center} replacement preserving Slot~0:
+\begin{equation}
+  s^{\star} = \arg\max_{s \in \{1,\dots,K_a{-}1\}}
+  \min_{\substack{i,j \in \mathcal{A}_s \\ i < j}}
+  \left(\frac{\|\mathbf{t}_i - \mathbf{t}_j\|_2}{\sigma_t} + \frac{\angle(\mathbf{R}_i^\top \mathbf{R}_j)}{\sigma_r}\right),
+  \label{eq:kcenter}
+\end{equation}
+with $(\sigma_t, \sigma_r){=}(0.5\,\text{m}, 30^\circ)$ and ties broken by total nearest-neighbor dispersion then least-recently-covisible LRU, maximizing global 3D frustum coverage across the fixed $K_a$-slot budget.
+
+\subsection{Multi-Domain Training Under Partial Supervision}
+\label{sec:method_train}
+
+During training, $55\%$ of $32$-frame clips use our two-tier sampling layout ($6$ past anchor pairs sampled up to $3{,}000$ frames earlier---mixing origin $t{\approx}0$, revisit viewpoints, and non-overlapping negatives---paired with $10$ consecutive live tubelets), while $45\%$ use contiguous $32$-frame clips; $30\%$ receive artifact-free inward universal-lens re-projection augmentation ($\alpha\in[0, 0.95]$, principal shift, focal jitter) with zero border padding.
+To align training directly with high-speed streaming where Pass-1 is skipped on $75\%$ of tracked tubelets, $35\%$ of temporally contiguous frames ($\Delta t \le 4$, strictly blocked across long-range anchor jumps) seed Pass-2 queries with jittered previous-frame 2D coordinates ($\sigma{=}0.015$).
+Because hands, cameras, and scenes share one $256{\times}256$ 4D coordinate decoder and readout head, supervision cleanly masks absent modalities across $14$ audited clean corpora ($12.65\text{M}$ frames): $6$ egocentric hand--camera datasets ($56\%$ weight), $4$ static-camera RGB-D hand--depth datasets ($18\%$), and $4$ large-scale depth/SLAM datasets ($26\%$, including $8.85\text{M}$ stereo depth frames and Aria SLAM trajectories) with \emph{strict hand-loss masking} so zero pseudo-labeled hands enter hand supervision.
+The full backbone is optimized end-to-end with AdamW and GPU-resident EMA; exact loss weights and schedules are provided in the Supplementary Material.

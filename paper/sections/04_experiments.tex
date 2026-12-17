@@ -1,0 +1,292 @@
+\section{Experiments}
+\label{sec:experiments}
+
+We evaluate \method{} across five experimental questions centered on \emph{embodied gauge closure}:
+(1)~how jointly closing the optical, metric, and world-frame gauges compares against world-space and camera-space hand reconstruction baselines under an identical online protocol (Sec.~\ref{sec:exp_main});
+(2)~whether cross-camera persistent static anchoring maintains bounded world-frame drift across unbiased full holdouts and uncut multi-minute captures (Sec.~\ref{sec:exp_long});
+(3)~how much each component of embodied gauge closure---semantic interior hand querying, anatomical metric self-gauging, universal camera estimation, and persistent static anchoring---contributes in controlled architecture and factorized fixed-weight ablations (Sec.~\ref{sec:exp_ablation});
+(4)~how shared 3D/2D readout heads scale with data volume and $9.2\text{M}$ hand-free depth/SLAM frames (Sec.~\ref{sec:exp_scaling}); and
+(5)~how the model generalizes qualitatively to uncalibrated multi-minute in-the-wild footage (Sec.~\ref{sec:exp_wild}).
+
+\subsection{Datasets, Benchmarks \& Evaluation Protocol}
+\label{sec:exp_setup}
+
+\paragraph{Training Data.}
+Our full clean training mixture (\texttt{v2\_clean}) aggregates $14$ audited datasets ($34{,}120$ sequences, $12.65\text{M}$ frames): $6$ core egocentric hand--camera benchmarks (H2O~\cite{h2o2021}, HOT3D~\cite{hot3d2025}, ARCTIC~\cite{arctic2023}, HOI4D~\cite{hoi4d2022}, OakInk2~\cite{oakink2024}, TACO~\cite{taco2024}; $56\%$ weight), $4$ static-camera RGB-D hand--depth datasets (HOCap, DexYCB, HO3D, H2O3D; $18\%$), and $4$ large-scale scene depth or SLAM-only datasets (Stera stereo depth, BEHAVIOR-1K, PointOdyssey~\cite{pointodyssey2023}, Ego-Exo Aria SLAM; $26\%$) trained with strict hand-loss masking.
+Controlled architectural ablations (\texttt{A0}--\texttt{A3}) train from cold-start Open-D4RT~\cite{d4rt2026} on the $7$-dataset core subset (\texttt{v1\_core}, $2.28\text{M}$ frames) for exact parity.
+
+\paragraph{Evaluation Suites \& Metrics.}
+We evaluate on untouched holdout splits of H2O ($46$ sequences), HOT3D ($35$ sequences, up to $4{,}654$ frames), ARCTIC ($34$ sequences), OakInk2 ($16$ long sequences), and TACO (metric RGB-D).
+To measure zero-shot out-of-distribution (OOD) generalization, we evaluate on the ACE validation split ($471$ sequences), which is strictly excluded from all training.
+To stress-test wide-angle optical distortion, \texttt{HOT3D-Fish} and \texttt{ARCTIC-Fish} apply artifact-free inward re-projection into synthetic equidistant fisheye lenses with zero border padding (explicitly distinguished from native fisheye metric-depth benchmarks).
+
+We report \textbf{first-frame metric world errors} (anchoring $\mathbf{T}_{w\leftarrow 0}{=}\mathbf{I}_4$ and preserving raw predicted metric scale without post-hoc alignment):
+World-space hand MPJPE across all frames (\texttt{W-All}) and the final third (\texttt{W-Late}), camera absolute trajectory error (\texttt{ATE}), and late camera rotation error (\texttt{Rot-L}).
+For transparent comparison against offline SLAM pipelines, we additionally report full-sequence $\mathrm{Sim}(3)$-aligned trajectory error (\texttt{ATE}$_{\mathrm{Sim}(3)}$) and window-aligned world hand error (\texttt{WA-600}).
+Camera-frame hand metrics include absolute (\texttt{Cam}), root-relative (\texttt{RR}), and Procrustes-aligned (\texttt{PA}) MPJPE (all in $\text{mm}$).
+Real metric scene depth on H2O and TACO is measured via \texttt{AbsRel} ($\%$), \texttt{RMSE} ($\text{mm}$), $\delta_1$ ($\%$), and median-aligned scale-invariant \texttt{SI-AbsRel} ($\%$).
+
+\subsection{Same-Protocol Comparison Against Baselines}
+\label{sec:exp_main}
+
+\begin{table*}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4.2pt}
+  \caption{\textbf{Same-protocol comparison on H2O, HOT3D, and ARCTIC} (equal-weight 3-dataset mean on 600-frame online streams and 32-frame synthetic fisheye clips; all errors in $\text{mm}$, rotation in deg). \texttt{Cal.} denotes ground-truth camera intrinsics; \texttt{Blind} denotes unknown intrinsics. \method{} numbers reflect the \texttt{s12k} EMA checkpoint \pending{PENDING-30K}{(refresh with final 30k EMA)} and runtime \pending{PENDING-FPS}{(verify same-GPU parity)}. Best blind/overall values are \textbf{bold}; calibrated HaWoR attains the lowest $\mathrm{Sim}(3)$-aligned trajectory error when post-hoc global alignment and known intrinsics are granted.}
+  \label{tab:main_baselines}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{l c ccc ccc ccc cc c}
+    \toprule
+    \multirow{2}{*}{\textbf{Method}} & \multirow{2}{*}{\textbf{Optics}} & \multicolumn{3}{c}{\textbf{Camera Hand (600f) $\downarrow$}} & \multicolumn{3}{c}{\textbf{World Hand (600f) $\downarrow$}} & \multicolumn{3}{c}{\textbf{Camera Pose (600f) $\downarrow$}} & \multicolumn{2}{c}{\textbf{Synth.\ Fisheye (32f) $\downarrow$}} & \multirow{2}{*}{\textbf{FPS $\uparrow$}} \\
+    \cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}\cmidrule(lr){12-13}
+    & & Cam & RR & PA & W-All & W-Late & WA-600 & ATE & ATE$_{\mathrm{Sim}(3)}$ & Rot-L & HOT3D-F & ARCTIC-F & \\
+    \midrule
+    ACE-Ego-Hand~\cite{aceegohand2026} & Blind & 168.1 & 35.8 & 12.0 & -- & -- & -- & -- & -- & -- & 164.0$^\dagger$ & 95.5$^\dagger$ & 111.5 \\
+    ACE-Ego-Hand~\cite{aceegohand2026} & Cal.  & 174.3 & 37.3 & 11.2 & -- & -- & -- & -- & -- & -- & 157.5$^\dagger$ & 116.0$^\dagger$ & 111.7 \\
+    ViDiHand2~\cite{vidihand2_2026}    & Blind & 230.6 & 16.5 & 6.9  & -- & -- & -- & -- & -- & -- & 218.7$^\dagger$ & 116.3$^\dagger$ & 30.7$^\star$ \\
+    ViDiHand2~\cite{vidihand2_2026}    & Cal.  & \textbf{34.8} & \textbf{15.3} & \textbf{6.6} & -- & -- & -- & -- & -- & -- & 101.9$^\dagger$ & 66.9$^\dagger$ & 31.1$^\star$ \\
+    HaWoR~\cite{hawor2025}             & Blind & 256.1 & 31.3 & 10.2 & 516.8 & 523.9 & 121.5 & 416.1 & 69.0 & 11.3 & 205.5 & 127.4 & 2.55 \\
+    HaWoR~\cite{hawor2025}             & Cal.  & 100.9 & 31.8 & 10.0 & 236.8 & 209.9 & 106.2 & 205.4 & \textbf{8.54} & 4.0 & 107.4 & 106.0 & 2.24 \\
+    InfiniHand~\cite{infinihand2026}   & Blind & 178.0 & 29.4 & 10.0 & 223.5 & 218.2 & 74.4  & 107.6 & 43.0 & 4.6 & 203.3 & 147.4 & 5.19 \\
+    InfiniHand~\cite{infinihand2026}   & Cal.  & 66.9  & 30.2 & 9.5  & 151.1 & 158.4 & 67.0  & 107.6 & 43.0 & 4.6 & 111.4 & 68.5  & 5.19 \\
+    \midrule
+    \method{} (No Anchors)             & Blind & 43.7  & 18.3 & 8.3 & 169.7 & 263.3 & 90.9  & 135.7 & 66.8 & 13.8 & -- & -- & 40.0 \\
+    \textbf{\method{} (Ours)}          & Blind & 43.3 & 18.3 & 8.3 & \textbf{53.2} & \textbf{53.5} & \textbf{36.3} & \textbf{32.6} & 22.3 & \textbf{2.5} & \textbf{54.9} & \textbf{42.2} & 35.0 / \textbf{114.8}$^\ddagger$ \\
+    \textbf{\method{} (Ours)}          & Cal.  & -- & -- & -- & -- & -- & -- & -- & -- & -- & 50.3 & 36.0 & 35.0 / \textbf{114.8}$^\ddagger$ \\
+    \bottomrule
+  \end{tabular}}
+  \vspace{-1mm}
+  {\footnotesize $^\dagger$Camera-frame-only baselines (ACE-Ego-Hand, ViDiHand2) predict no camera trajectory or world pose; fisheye columns report camera-frame MPJPE. $^\star$ViDiHand2 evaluated with official default \texttt{resize=480}, \texttt{fit\_mano=False} on RTX A5000 ($31.1\,\text{FPS}$; $57.2\,\text{FPS}$ on A100 in~\cite{vidihand2_2026}); at matched $256{\times}256$ input, calibrated ViDiHand2 scores $53.6 / 29.5 / 9.0\,\text{mm}$ (\texttt{Cam/RR/PA}, $85.5\,\text{FPS}$). $^\ddagger$Zero-retrain FlashAttention-2 + Horn-Power CUDA-Graph engine (\texttt{V3\_graph}, \texttt{s20k} EMA on A100, $8.71\,\text{ms/f}$, $3.05\,\text{GB}$ peak VRAM; eager runs $35.1\,\text{FPS}$ on A100 / $28.6\text{--}31.0\,\text{FPS}$ on A40).}
+\end{table*}
+
+\begin{table*}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4.0pt}
+  \caption{\textbf{Extended literature reference comparison (verbatim published numbers under original paper protocols; not directly interchangeable with Table~\ref{tab:main_baselines}'s 600-frame blind $W_0$ protocol).}
+  \textbf{(a)}~World-space hand reconstruction on ARCTIC $100$-frame $\mathrm{Sim}(3)$-aligned chunks (cited from EgoHSI3R~\cite{egohsi3r2026} Tables~2 \& 9).
+  \textbf{(b)}~World-space hand reconstruction on $150$-frame offline clips across HOT3D, H2O, and EgoX-Bench (cited from EgoXperience~\cite{egoxperience2026} Tables~2 \& 7; EgoX runs offline at $10.3\,\text{FPS}$ on A800).
+  \textbf{(c)}~Camera-space-only hand baselines on ARCTIC/HOT3D (cited from EgoHSI3R~\cite{egohsi3r2026} Table~1; A100 $608{\times}480$ runtime from ViDiHand2~\cite{vidihand2_2026} Table~S30).}
+  \label{tab:lit_baselines}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{l ccc c | l ccc c}
+    \toprule
+    \multicolumn{5}{l|}{\textbf{(a) ARCTIC 100f World-Space (EgoHSI3R~\cite{egohsi3r2026} Protocol)}} &
+    \multicolumn{5}{l}{\textbf{(b) 150f Offline World-Space (EgoXperience~\cite{egoxperience2026} Protocol)}} \\
+    \cmidrule(lr){1-5}\cmidrule(lr){6-10}
+    \textbf{Method} & \textbf{Online} & \textbf{W $\downarrow$} & \textbf{WA $\downarrow$} & \textbf{FPS $\uparrow$} &
+    \textbf{Method} & \textbf{HOT3D (PA/WA/W) $\downarrow$} & \textbf{H2O (PA/WA/W) $\downarrow$} & \textbf{EgoX-B (W) $\downarrow$} & \textbf{Online} \\
+    \midrule
+    HaMeR+SLAM~\cite{hamer2024}       & $\times$ & 232.5 & 59.4 & 1.7$^\ast$ & HaWoR~\cite{hawor2025}        & 6.1 / 29.8 / 56.3  & 5.7 / 25.8 / 64.6 & 363.5 & $\times$ \\
+    WiLoR+SLAM~\cite{wilor2025}       & $\times$ & 183.7 & 50.0 & 7.5        & WiLoR+SLAM~\cite{wilor2025}   & 5.9 / 25.5 / 58.6  & 5.1 / 21.8 / 75.0 & 328.8 & $\times$ \\
+    HMP+SLAM~\cite{hmpslam2024}       & $\times$ & 166.2 & 41.6 & --         & MINT~\cite{mint2026}          & 9.9 / 37.8 / 85.9  & 5.7 / 28.4 / 50.0 & 467.7 & $\times$ \\
+    Dyn-HaMR~\cite{dynhamr2025}       & $\times$ & 734.3 & 83.6 & 6.5$^\ast$ & ReViV~\cite{reviv2026}        & 14.0 / 49.9 / 109.0 & 8.7 / 23.4 / 45.2 & 501.3 & $\times$ \\
+    HaWoR~\cite{hawor2025}            & $\times$ & 171.6 & 52.0 & 7.8        & HandFlow~\cite{handflow2026}  & 5.5 / 59.0 / 119.5 & 7.1 / 19.0 / 34.6 & 375.1 & $\times$ \\
+    StableHand~\cite{stablehand2026}  & $\times$ & 124.6 & 32.7 & --         & EgoX~\cite{egoxperience2026}  & 3.7 / 15.5 / 38.9  & 5.0 / 11.4 / 24.0 & 113.2 & $\times$ ($10.3$) \\
+    EgoHSI3R~\cite{egohsi3r2026}      & $\checkmark$ & 108.8 & 25.8 & 10.1   & \multicolumn{5}{l}{\textbf{(c) Camera-Only Hand Baselines (No World Pose; Ref.~\cite{egohsi3r2026,vidihand2_2026})}} \\
+    \cmidrule(lr){6-10}
+    \multicolumn{5}{l|}{\multirow{4}{*}{\parbox{0.46\textwidth}{\footnotesize \textbf{Protocol note:} Literature tables above evaluate short $100\text{--}150$f windows ($3.3\text{--}5.0\,\text{s}$) with $\mathrm{Sim}(3)$ alignment or known pinhole $\mathbf{K}$, whereas Table~\ref{tab:main_baselines} evaluates uncut $600$f ($20\,\text{s}$) blind metric $W_0$ streams ($114.8\,\text{FPS}$ on A100). $^\ast$A100 FPS from~\cite{vidihand2_2026} Table~S30.}}} &
+    \textbf{Method (Cam-Only)} & \textbf{ARCTIC (RR/PA) $\downarrow$} & \textbf{HOT3D (RR/PA) $\downarrow$} & \textbf{Optics} & \textbf{FPS$^\ast$ $\uparrow$} \\
+    & & & & & HaMeR~\cite{hamer2024} / WildHands~\cite{wildhands2024} & 29.2/14.6 \;|\; 25.7/13.9 & 68.3/21.5 \;|\; 52.8/28.9 & Cal. & 1.7 / 1.6 \\
+    & & & & & WiLoR~\cite{wilor2025} / OmniHands~\cite{omnihands2026} & 22.0/11.9 \;|\; 29.7/14.2 & 31.0/20.0 \;|\; 63.3/22.7 & Cal. & 21.3 / 1.6 \\
+    & & & & & ViDiHand~\cite{vidihand2026} / ViDiHand2~\cite{vidihand2_2026} & 21.7/9.8 \;|\; 9.5/4.9$^\S$ & 21.5/11.4 \;|\; 9.5/4.9$^\S$ & Cal. & 2.6 / 57.2 \\
+    \bottomrule
+  \end{tabular}}
+  \vspace{-1mm}
+  {\footnotesize $^\S$ViDiHand2~\cite{vidihand2_2026} Table~1 reports 6-dataset in-domain mean (\texttt{MPJPE-p} $9.50$ / \texttt{PA-p} $4.92\,\text{mm}$; in-the-wild $18.59$ / $6.99\,\text{mm}$); same-protocol 600f \& fisheye numbers are measured directly in Table~\ref{tab:main_baselines}.}
+\end{table*}
+
+Table~\ref{tab:main_baselines} compares \method{} against HaWoR~\cite{hawor2025}, InfiniHand~\cite{infinihand2026}, and ACE-Ego-Hand~\cite{aceegohand2026} on identical 600-frame streams and 32-frame synthetic fisheye clips.
+Under uncalibrated (blind) inference preserving raw metric world coordinates, \method{} achieves $53.2\,\text{mm}$ world hand MPJPE and $32.6\,\text{mm}$ online camera ATE---outperforming blind InfiniHand by $4.2\times$ in world hand accuracy ($223.5\,\text{mm}$) and $3.3\times$ in camera ATE ($107.6\,\text{mm}$), and outperforming blind HaWoR by nearly $10\times$ ($516.8\,\text{mm}$) while running $6.7\text{--}15.6\times$ faster eager ($35.0\,\text{FPS}$ vs.\ $2.2\text{--}5.2\,\text{FPS}$) and $22.1\text{--}51.3\times$ faster under zero-retrain CUDA-Graph streaming ($114.8\,\text{FPS}$ on A100).
+Even when competing methods are granted ground-truth pinhole intrinsics (\texttt{Cal.}), blind \method{} retains a $2.8\times$ advantage over calibrated InfiniHand ($151.1\,\text{mm}$) and a $4.5\times$ advantage over calibrated HaWoR ($236.8\,\text{mm}$).
+On synthetic fisheye clips, blind \method{} estimates focal length within $1.9\text{--}2.6\%$ error and reaches $54.9 / 42.2\,\text{mm}$ world error, closely tracking its own calibrated oracle ($50.3 / 36.0\,\text{mm}$) while blind HaWoR and InfiniHand degrade to $127\text{--}205\,\text{mm}$.
+
+\paragraph{Honest Trade-Off Under Global $\mathrm{Sim}(3)$ Alignment.}
+Table~\ref{tab:main_baselines} deliberately surfaces an instructive distinction: when ground-truth intrinsics are given and full-sequence post-hoc $\mathrm{Sim}(3)$ alignment is allowed, calibrated HaWoR's offline SLAM attains lower $\mathrm{ATE}_{\mathrm{Sim}(3)}$ ($8.54\,\text{mm}$ vs.\ our $22.3\,\text{mm}$).
+Without post-hoc rescaling, however, its metric ATE jumps to $205.4\,\text{mm}$ and world hand error to $236.8\,\text{mm}$.
+Thus, \method{}'s distinct strength is \emph{closing all three gauges online to jointly place both camera and hands accurately in raw first-frame metric world coordinates under unknown optics}, rather than outperforming calibrated offline bundle adjustment on scale-aligned trajectory shape alone.
+
+\subsection{Closing the World Gauge: Unbiased \& Multi-Minute Streaming}
+\label{sec:exp_long}
+
+\begin{table*}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4.5pt}
+  \caption{\textbf{Unbiased full-holdout ($N{=}131$) and uncut multi-minute ($2.0\text{--}2.6\,\text{min}$) streaming evaluation} (zero revisit-biased sequence selection, \texttt{s13k} EMA \pending{PENDING-30K}{(refresh at 30k)}). Every run uses a constant $600.1\,\text{MB}$ KV-cache ($3.06\,\text{GB}$ peak VRAM, $28.6\text{--}31.0\,\text{FPS}$ on A40). Parentheses report per-sequence medians.}
+  \label{tab:long_unbiased}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{l c cccccccc}
+    \toprule
+    \multicolumn{10}{l}{\textbf{(a) Unbiased Full Holdout (600 frames, all eligible sequences, zero revisit bonus)}} \\
+    \midrule
+    \textbf{Dataset ($N$)} & \textbf{Anchors} & \textbf{Cam $\downarrow$} & \textbf{W-All (Med) $\downarrow$} & \textbf{W-Late $\downarrow$} & \textbf{ATE $\downarrow$} & \textbf{ATE$_{\mathrm{Sim}(3)}$ $\downarrow$} & \textbf{WA-600 $\downarrow$} & \textbf{Rot-L ($^\circ$) $\downarrow$} & \textbf{Win Rate (W / Full ATE)} \\
+    \midrule
+    H2O ($46$)    & OFF / \textbf{ON} & 42.4 / 42.1 & 117.2 / \textbf{41.9} (41.9) & 194.5 / \textbf{43.7}  & 138.9 / \textbf{10.0} & 18.2 / \textbf{5.0}  & 51.8 / \textbf{14.5}  & 17.1 / \textbf{0.80} & 46/46 \;$|$\; 46/46 \\
+    HOT3D ($35$)  & OFF / \textbf{ON} & 50.9 / 50.4 & 229.8 / \textbf{78.7} (57.5) & 376.2 / \textbf{118.3} & 169.5 / \textbf{59.4} & 78.6 / \textbf{33.8} & 114.4 / \textbf{55.0} & 28.1 / \textbf{6.89} & 33/35 \;$|$\; 35/35 \\
+    ARCTIC ($34$) & OFF / \textbf{ON} & 50.4 / 51.6 & 166.9 / \textbf{64.0} (61.8) & 240.1 / \textbf{56.4}  & 151.2 / \textbf{44.4} & 58.6 / \textbf{30.4} & 77.3 / \textbf{46.9}  & 11.5 / \textbf{4.54} & 34/34 \;$|$\; 34/34 \\
+    \textbf{3-DS Mean ($115$)} & OFF / \textbf{ON} & 47.9 / 48.0 & 171.3 / \textbf{61.5} (53.7) & 270.2 / \textbf{72.8} & 153.2 / \textbf{37.9} & 51.8 / \textbf{23.0} & 81.2 / \textbf{38.8} & 18.9 / \textbf{4.08} & \textbf{113/115 \;$|$\; 115/115} \\
+    OakInk2 ($16$) & OFF / \textbf{ON} & 55.7 / 51.2 & 166.1 / \textbf{57.9} (58.3) & 209.5 / \textbf{42.6} & 103.0 / \textbf{27.2} & 39.3 / \textbf{14.8} & 72.2 / \textbf{43.4} & 14.8 / \textbf{2.11} & 16/16 \;$|$\; 16/16 \\
+    \midrule
+    \multicolumn{10}{l}{\textbf{(b) Uncut Multi-Minute Stress Test ($\ge 1{,}500$ frames; HOT3D mean $3{,}617$f / max $4{,}654$f [$2.6\,\text{min}$], path $15.6\,\text{m}$)}} \\
+    \midrule
+    \textbf{Time Horizon} & \textbf{Dataset ($n$)} & \multicolumn{2}{c}{\textbf{ATE ON / OFF (Med) $\downarrow$}} & \multicolumn{2}{c}{\textbf{World Hand ON / OFF (Med) $\downarrow$}} & \multicolumn{2}{c}{\textbf{Rot Error ON / OFF ($^\circ$) $\downarrow$}} & \textbf{Cam ON/OFF} & \textbf{Gain (ATE / World)} \\
+    \midrule
+    $0\text{--}600\text{f}$ ($0\text{--}20\text{s}$)      & HOT3D ($34$) & \multicolumn{2}{c}{60.2 (31.3) / 171.4 (152.8)} & \multicolumn{2}{c}{79.2 (57.4) / 230.1 (225.9)}  & \multicolumn{2}{c}{4.47 / 17.81}  & 50.4 / 51.1 & 2.8$\times$ / 2.9$\times$ \\
+    $600\text{--}1200\text{f}$ ($20\text{--}40\text{s}$)  & HOT3D ($34$) & \multicolumn{2}{c}{77.1 (39.2) / 420.3 (393.0)} & \multicolumn{2}{c}{96.1 (64.4) / 609.1 (568.9)}  & \multicolumn{2}{c}{6.53 / 48.68}  & 51.8 / 53.8 & 5.5$\times$ / 6.3$\times$ \\
+    $1200\text{--}2400\text{f}$ ($40\text{--}80\text{s}$) & HOT3D ($34$) & \multicolumn{2}{c}{88.6 (44.7) / 682.8 (626.3)} & \multicolumn{2}{c}{102.3 (84.5) / 1061.5 (1024.8)} & \multicolumn{2}{c}{7.21 / 88.93} & 51.2 / 51.7 & 7.7$\times$ / 10.4$\times$ \\
+    \textbf{$2400{+}\text{f}$ ($80\text{--}155\text{s}$)} & HOT3D ($32$) & \multicolumn{2}{c}{\textbf{97.0 (53.8)} / 982.2 (940.2)} & \multicolumn{2}{c}{\textbf{112.3 (77.4)} / 1450.1 (1434.8)} & \multicolumn{2}{c}{\textbf{8.12} / 141.97} & 49.6 / 50.0 & \textbf{10.1$\times$ / 12.9$\times$} \\
+    \textbf{$2400{+}\text{f}$ ($80\text{--}120\text{s}$)} & OakInk2 ($3$) & \multicolumn{2}{c}{\textbf{35.0} / 728.0} & \multicolumn{2}{c}{\textbf{55.8} / 1141.1} & \multicolumn{2}{c}{\textbf{2.33} / 64.23} & 42.0 / 51.4 & \textbf{20.8$\times$ / 20.5$\times$} \\
+    \bottomrule
+  \end{tabular}}
+\end{table*}
+
+\begin{figure}[t]
+  \centering
+  \fbox{\parbox{0.96\linewidth}{\centering\vspace{2.0cm}
+    \textbf{Figure 3 (Multi-Minute Drift \& Excursion Plot Placeholder):}
+    (Left) Time-binned online ATE and World MPJPE on uncut HOT3D ($N{=}34$, up to $4{,}654$f / $2.6\,\text{min}$): Anchors OFF diverges past $1.45\,\text{m}$ while Anchors ON stays bounded near $54\text{--}77\,\text{mm}$ median.
+    (Right) Revisit vs.\ away-from-origin excursion ($\ge 0.30\,\text{m}$) vs.\ strict non-revisit boundary ($n{=}4$).
+  \vspace{2.0cm}}}
+  \caption{\textbf{Multi-minute drift stability and viewpoint-excursion stratification.} Dynamic anchor promotion bounds world-frame drift across minutes inside a constant $600.1\,\text{MB}$ KV-cache; pure one-way non-revisit excursions remain bounded by causal visual odometry.}
+  \label{fig:multiminute}
+\end{figure}
+
+To eliminate any selection bias toward revisit-heavy clips, Table~\ref{tab:long_unbiased} evaluates \emph{all} $131$ eligible holdout sequences across H2O, HOT3D, ARCTIC, and OakInk2 using the exact same weights with cross-camera persistent static anchoring toggled ON versus OFF.
+Across all $115$ core holdout sequences (600f), camera-space hand error remains invariant ($48.0$ vs.\ $47.9\,\text{mm}$), isolating the gain purely to world-frame coordinate persistence: world hand MPJPE drops $2.78\times$ ($171.3\rightarrow 61.5\,\text{mm}$, median $53.7\,\text{mm}$), late world error drops $3.71\times$ ($270.2\rightarrow 72.8\,\text{mm}$), online ATE drops $4.04\times$ ($153.2\rightarrow 37.9\,\text{mm}$), and late rotation error drops $4.63\times$ ($18.9^\circ\rightarrow 4.08^\circ$), winning on $131/131$ ($100\%$) sequences in full-length ATE.
+Notice that the unbiased 115-sequence mean ($61.5\,\text{mm}$) is $8.3\,\text{mm}$ higher than the 2-sequence Table~\ref{tab:main_baselines} subset ($53.2\,\text{mm}$), driven primarily by two extreme one-way HOT3D excursion outliers, while the unbiased median ($53.7\,\text{mm}$) aligns closely.
+
+On uncut multi-minute sequences (Table~\ref{tab:long_unbiased}b, Fig.~\ref{fig:multiminute}), disabling anchors causes errors to explode super-linearly: by $80\text{--}155\,\text{s}$ ($2400{+}\text{f}$), anchor-off HOT3D reaches $982.2\,\text{mm}$ ATE, $1450.1\,\text{mm}$ world hand error, and $142.0^\circ$ rotation drift.
+With persistent static anchors enabled, errors remain tightly bounded at $97.0\,\text{mm}$ mean ($53.8\,\text{mm}$ median) ATE, $112.3\,\text{mm}$ ($77.4\,\text{mm}$ median) world hand error, and $8.12^\circ$ rotation---a $10\text{--}18.5\times$ reduction ($20.5\text{--}20.8\times$ on OakInk2) inside a flat $600.1\,\text{MB}$ KV-cache.
+
+\paragraph{Excursion vs.\ Non-Revisit Operating Boundary.}
+Crucially, gains are \emph{not} restricted to returning to frame~0: on all away-from-origin excursion frames ($\ge 0.30\,\text{m}$ or $\ge 30^\circ$ from frame~0), dynamically promoted anchors (slots $1\ldots 5$) still cut HOT3D ATE by $7.6\times$ ($738.7\rightarrow 97.3\,\text{mm}$), ARCTIC by $2.8\times$ ($183.0\rightarrow 65.0\,\text{mm}$), and large-excursion sequences ($\ge 0.80\,\text{m}$, $n{=}7$) by $4.6\times$ ($792.1\rightarrow 172.8\,\text{mm}$).
+Conversely, on the $n{=}4$ sequences that travel strictly one-way without revisiting any prior frustum within the first 600 frames, improvement is modest ($298.4\rightarrow 215.4\,\text{mm}$ world hand; on the single $1.23\,\text{m}$ one-way walk \texttt{P0015\_42b8b389}, ON and OFF tie at $475.4$ vs.\ $464.1\,\text{mm}$ during the first 20s before ON cuts full $3{,}652$-frame ATE from $807.1\rightarrow 448.2\,\text{mm}$ once revisits occur).
+We also schedule an anchor-representation ablation replacing D4RT cross-camera queries with cross-frame feature matching plus depth back-projection on identical anchor frames \pending{PENDING-MATCH-ABL}{(query vs.\ matching control)}.
+
+\paragraph{Zero-Retrain $115\,\text{FPS}$ Acceleration, $4.85$-Min Zero-Shot \& Anchor Eviction.}
+Evaluating our zero-retrain FlashAttention-2 CUDA-Graph engine (Sec.~\ref{sec:method_streaming}) on identical \texttt{s20k} EMA weights (blind, NVIDIA A100, constant $600.1\,\text{MB}$ KV-cache) across 600-frame HOT3D/ARCTIC/H2O holdout streams demonstrates a progressive $3.27\times$ speedup without accuracy loss:
+eager \texttt{V0} ($4$-tubelet roll) runs at $35.1\,\text{FPS}$ ($28.5\,\text{ms/f}$, $3.76\,\text{GB}$ VRAM, $31.5\,\text{mm}$ ATE);
+exact-parity CUDA Graphs plus zero-cuSOLVER Horn-Jacobi Kabsch and $3{\times}3$ adjugate wrist solvers (\texttt{V1}) reach $58.8\,\text{FPS}$ ($17.0\,\text{ms/f}$, $3.02\,\text{GB}$ VRAM, $31.8\,\text{mm}$ ATE);
+reducing ring-roll overlap to $1$ tubelet (\texttt{V2}, $30\,\text{Hz}$ full anchors) cuts roll re-encoding $6\times$ ($3.05\rightarrow 0.51\,\text{ms/f}$) to reach $76.5\,\text{FPS}$ ($13.1\,\text{ms/f}$) while \emph{improving} ATE to $29.6\,\text{mm}$ via longer unbroken live spans;
+adding symmetric $2$-live references $\{t{-}1, t{-}4\}$ with smart Pass-1 UV reuse ($75\%$ skip rate, \texttt{V3}) reaches $82.4\,\text{FPS}$ ($12.1\,\text{ms/f}$, $29.7\,\text{mm}$ ATE, $4.13\,\text{ms/f}$ Kabsch);
+replacing $6$-sweep Jacobi with our $14$-squaring Shifted Matrix-Squaring Horn solver ($9.0\text{--}11.4\times$ faster eager, $7.98{\times}10^{-5}$ vs.\ SVD) plus async hand-confidence gating reaches $107.9\,\text{FPS}$ ($9.27\,\text{ms/f}$, $1.81\,\text{ms/f}$ Kabsch);
+and fusing the entire two-frame FP32 Kabsch step into a dedicated CUDA graph (\texttt{V3\_graph}, $0.0000\,\text{mm}$ max cam/hand diff vs.\ eager across $600$f) slashes Kabsch latency $6.66\times$ ($4.13\rightarrow 0.62\,\text{ms/f}$) to reach \textbf{$114.8\,\text{FPS}$} ($8.71\,\text{ms/f}$, $29.73\,\text{mm}$ ATE, $36.51\,\text{mm}$ late ATE, $43.15\,\text{mm}$ late world hand, $13.79\,\text{mm}$ 95th-percentile step; profiled $9.03\,\text{ms/f}$: $4.89$ enc, $0.52$ roll, $2.34$ qbuild/dec, $0.45$ MANO/wrist, $0.62$ Kabsch).
+Sparse $15\,\text{Hz}$ anchoring with $4$-tubelet promotion checks (\texttt{V4\_graph}) reaches \textbf{$118.1\,\text{FPS}$} ($8.46\,\text{ms/f}$, $0.54\,\text{ms/f}$ Kabsch) at $34.5\,\text{mm}$ ATE.
+On a strictly unseen $4.85$-minute ($5{,}820$-frame) zero-shot Xperience-10M capture with two bystanders, disabling anchors diverges to $1{,}635.6\,\text{mm}$ ATE ($2{,}695.4\,\text{mm}$ final-minute, $147.7^\circ$ rotation), whereas persistent anchoring holds ATE at $38.7\,\text{mm}$ eager ($32.4\,\text{FPS}$) and $36.6\,\text{mm}$ ($46.1\,\text{mm}$ final-minute, $58.5\times$ reduction; $110.3\,\text{mm}$ world hand, $10.94\,\text{mm}$ PA) at \textbf{$113.0\,\text{FPS}$} (\texttt{V3\_graph}, up to \textbf{$118.0\,\text{FPS}$} for \texttt{V4\_graph}) inside the same $600.1\,\text{MB}$ KV-cache ($3.05\,\text{GB}$ peak VRAM).
+Unifying all three slow gauge states $(\boldsymbol{\kappa}_k, \bar{\boldsymbol{\beta}}_k, s_k)$ via Eq.~\eqref{eq:slow_gauge} (zero retraining on identical \texttt{s20k} EMA weights, \texttt{V3} blind) eliminates near-axis fisheye output-averaging bias ($\alpha$ error $0.777\rightarrow 0.000$ under synthetic near-axis stress testing), reduces $4.85$-minute Xperience-10M world hand error by $4.2\,\text{mm}$ ($114.5\rightarrow 110.3\,\text{mm}$, $\alpha$: $0.874\rightarrow 0.920$ toward pinhole $1.0$), and across all $115$ unbiased 600f holdout sequences cuts blind focal error by $30.4\%$ ($1.94\%\rightarrow 1.35\%$, winning $92/115$ sequences; HOT3D $2.05\%\rightarrow 0.99\%$, ARCTIC $1.72\%\rightarrow 1.13\%$), wins $80/115$ ($69.6\%$) on world hand error (median $52.88\rightarrow 52.14\,\text{mm}$; HOT3D median $56.51\rightarrow 54.39\,\text{mm}$; H2O mean $45.48\rightarrow 44.38\,\text{mm}$) and $78/115$ on camera hand ($47.41\rightarrow 46.99\,\text{mm}$), and strengthens HOT3D per-subject bone-scale correlation ($r{=}+0.5255\rightarrow +0.5382$; median ATE improves on HOT3D $26.09\rightarrow 24.65\,\text{mm}$ and ARCTIC $33.01\rightarrow 32.88\,\text{mm}$, while the single $1.23\,\text{m}$ non-revisit outlier \texttt{P0015\_42b8b389} accounts for $96\%$ of the $+0.98\,\text{mm}$ 3-DS mean ATE delta).
+Finally, across the $10$ longest uncut multi-minute HOT3D trajectories ($37{,}934$ frames, $18.2\text{--}29.2\,\text{m}$ paths, $105.3\,\text{FPS}$), our Max-Min $\mathrm{SE}(3)$ $k$-center eviction (Eq.~\eqref{eq:kcenter}) cuts mean ATE from $154.5$ (FIFO) / $157.0$ (LRU) to \textbf{$135.1\,\text{mm}$} and late world hand from $187.6$ / $168.3$ to \textbf{$148.5\,\text{mm}$}; isolating the $n{=}5$ multi-room trajectories that exceed $K_a{=}6$ promotions ($21.2\text{--}29.2\,\text{m}$, $102.0\,\text{FPS}$), $k$-center sweeps $5/5$ sequences over FIFO---cutting ATE $15.0\%$ ($258.8\rightarrow 220.0\,\text{mm}$; vs.\ $263.9\,\text{mm}$ for pure LRU), late ATE $19.7\%$ ($325.8\rightarrow 261.5\,\text{mm}$), world hand $17.5\%$ ($250.6\rightarrow 206.8\,\text{mm}$, median $308.8\rightarrow 229.0\,\text{mm}$), late world hand $25.5\%$ ($306.8\rightarrow 228.6\,\text{mm}$), and late rotation $27.8\%$ ($30.3^\circ\rightarrow 21.9^\circ$; on the hardest $24.4\,\text{m}$ excursion \texttt{P0015\_42b8b389}, late ATE drops $40.3\%$ from $407.8\rightarrow 243.4\,\text{mm}$).
+
+\paragraph{All-32-Frame Block-Causal Decoder \& Native Temporal UV Propagation.}
+Fine-tuning from \texttt{s20k} EMA for $1{,}000$ steps with exact all-32-frame block-causal decoder cross-attention and $35\%$ temporal UV propagation (evaluated purely at $256{\times}256$, \texttt{V3\_graph} blind at $111.2\,\text{FPS}$ on A100) eliminates the $1.20{\times}10^{-1}$ future-frame cross-attention leak down to $2.38{\times}10^{-6}$ across all $16$ tubelets ($0.00$ future-frame perturbation change) and yields broad streaming gains across all $N{=}115$ unbiased 600f holdout sequences:
+world hand error drops $7.2\%$ ($59.50\rightarrow\mathbf{55.22\,\text{mm}}$, median $52.14\rightarrow 50.43\,\text{mm}$, winning $88/115 = 76.5\%$ of sequences),
+late world hand drift drops \textbf{$16.1\%$} ($71.63\rightarrow\mathbf{60.09\,\text{mm}}$),
+online ATE drops \textbf{$11.1\%$} ($33.68\rightarrow\mathbf{29.94\,\text{mm}}$; HOT3D $52.59\rightarrow 41.31\,\text{mm}$, $-21.4\%$),
+late rotation error drops \textbf{$23.6\%$} ($3.48^\circ\rightarrow\mathbf{2.66^\circ}$),
+camera hand error drops from $46.99\rightarrow\mathbf{45.09\,\text{mm}}$ (winning $95/115 = 82.6\%$ of sequences), and blind focal error tightens to $1.30\%$ (HOT3D $0.89\%$, ARCTIC $1.00\%$).
+On the $4.85$-minute zero-shot Xperience-10M capture ($109.2\,\text{FPS}$), final-minute ATE drops \textbf{$21.7\%$} ($46.08\rightarrow\mathbf{36.09\,\text{mm}}$) and world hand error drops $7.0\%$ ($110.3\rightarrow\mathbf{102.6\,\text{mm}}$).
+
+\subsection{Dissecting Embodied Gauge Closure}
+\label{sec:exp_ablation}
+
+\begin{table*}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4.6pt}
+  \caption{\textbf{Compact ablation study dissecting embodied gauge closure.} \textbf{(a)} Controlled cold-start architecture ablations on the exact same Open-D4RT backbone (\texttt{v1\_core}, step $1{,}000$ snapshot \pending{PENDING-A2K}{(refresh at step 2k)}). \textbf{(b)} Matched $1{,}200$-step fine-tune comparing zero-MLP closed-form Swing-IK ($0$ rotation params) against the $1.42\text{M}$ learned \texttt{mano\_mlp} control from identical \texttt{s20k} initialization. \textbf{(c)} Factorized fixed-weight ablation separating \emph{hands as the metric ruler} vs.\ \emph{static scene as the world frame} across all $115$ unbiased holdout sequences (600f) plus real metric scene depth on H2O (46 seqs) and TACO (32f clips; \texttt{E1-3} depth anti-forgetting vs.\ frozen Open-D4RT in text).}
+  \label{tab:ablations}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{l cccccc cc}
+    \toprule
+    \multicolumn{9}{l}{\textbf{(a) Same-Backbone Architecture Ablation (World MPJPE $\downarrow$ in mm; Zero-Shot ACE shows World / ATE)}} \\
+    \midrule
+    \textbf{Variant} & \textbf{H2O} & \textbf{HOT3D} & \textbf{ARCTIC} & \textbf{HOT3D-Fish} & \textbf{ARCTIC-Fish} & \textbf{ACE (Zero-Shot)} & \multicolumn{2}{c}{\textbf{Key Finding}} \\
+    \midrule
+    \texttt{A1}: Direct MANO Regression & 101.5 & 174.5 & 165.4 & 341.6 & 161.7 & 305.1 / 195.9 & \multicolumn{2}{l}{$2.7\text{--}4.5\times$ worse; fisheye collapses} \\
+    \texttt{A2}: No Pass-2 RGB Patch    & 101.9 & 88.2  & 80.6  & 95.9  & 82.8  & 396.3 / 202.8 & \multicolumn{2}{l}{Beats \texttt{A1} $2.0\text{--}3.56\times$ (no Pass-2)} \\
+    \texttt{A3}: Pinhole-Only (No UCPE) & 108.8 & 94.0  & 79.7  & 96.5  & 85.0  & 378.2 / 193.4 & \multicolumn{2}{l}{Degrades on distorted \& OOD lenses} \\
+    \textbf{\texttt{A0}: \method{} (Full)} & \textbf{68.4} & \textbf{64.0} & \textbf{49.8} & \textbf{75.7} & \textbf{61.8} & \textbf{266.0 / 97.5} & \multicolumn{2}{l}{Best across all 6 suites (ID, fish, OOD)} \\
+    \midrule
+    \multicolumn{9}{l}{\textbf{(b) Zero-MLP Closed-Form Swing-IK vs.\ Learned Rotation MLP Control (32f Clips, Step 1,200 EMA from \texttt{s20k}, World / RR in mm)}} \\
+    \midrule
+    \textbf{Readout (Rot.\ Params)} & \textbf{H2O} & \textbf{HOT3D} & \textbf{ARCTIC} & \textbf{HOT3D-Fish} & \textbf{ARCTIC-Fish} & \textbf{ACE (Zero-Shot)} & \multicolumn{2}{c}{\textbf{Blind Focal Err ($f_{\text{err}}$)}} \\
+    \midrule
+    Learned \texttt{mano\_mlp} ($1.42\text{M}$) & \textbf{35.5} / 11.8 & 45.5 / 21.6 & 49.7 / 20.2 & 50.7 / 21.6 & 58.7 / 20.1 & 250.3 / 83.3 & \multicolumn{2}{l}{H2O 2.86\%, HOT3D 0.84\%, ACE 13.5\%} \\
+    \textbf{Zero-MLP Swing-IK ($0$)} & 39.5 / \textbf{11.7} & \textbf{45.1} / \textbf{21.3} & \textbf{45.6} / \textbf{20.1} & \textbf{46.7} / \textbf{21.2} & \textbf{55.1} / \textbf{20.1} & \textbf{178.7} / \textbf{81.0} & \multicolumn{2}{l}{\textbf{H2O 2.46\%, HOT3D 0.79\%, ACE 12.7\%}} \\
+    \midrule
+    \multicolumn{9}{l}{\textbf{(c) Factorized Metric-Ruler vs.\ Static-Anchor Ablation ($N{=}115$ Unbiased 600f + Real Metric Scene Depth)}} \\
+    \midrule
+    \textbf{Configuration (Fixed Weights)} & \textbf{Anchors} & \textbf{Scale Source} & \textbf{W-All $\downarrow$} & \textbf{Cam $\downarrow$} & \textbf{ATE $\downarrow$} & \textbf{H2O Depth AbsRel $\downarrow$} & \textbf{TACO Depth AbsRel $\downarrow$} & \textbf{TACO Scale Err $\downarrow$} \\
+    \midrule
+    Frozen Open-D4RT~\cite{d4rt2026} & -- & Native raw & -- & -- & -- & 436.2\% (SI: 5.91\%) & 337.1\% (SI: 16.68\%) & 328.2\% \\
+    \method{} (Unscaled Raw)   & ON  & $s{=}1.0$        & 400.3 & 375.2 & 76.5  & 74.39\% & 58.77\% & 57.86\% \\
+    \method{} (Const Train$^\ast$) & ON & $s{=}0.6574^\ast$ & 92.2  & 81.2  & \textbf{37.6} & 14.94\% & 5.44\% & 3.77\% \\
+    \method{} (Hand-Only Const) & ON & $s{=}0.6165$ & \multicolumn{6}{c}{\pending{PENDING-P01-PATCH}{hand-only constant \& OOD focal/scale-shift stress test}} \\
+    \method{} (Surf.\ Depth $D$) & ON & $D(u_j, v_j)$ & \multicolumn{6}{c}{\pending{PENDING-SURF-DEPTH}{zero-retrain interior-joint vs.\ surface-depth occlusion control}} \\
+    \method{} (Dynamic $\boldsymbol{\beta}{=}0$) & ON & Bone ($\boldsymbol{\beta}{=}0$) & \textbf{60.4} & \textbf{46.2} & 39.4 & \textbf{5.97\%} & 6.35\% & 5.57\% \\
+    \method{} (No Anchors)     & OFF & Dynamic full     & 171.3 & 47.9  & 153.2 & 6.62\% & 3.87\% & 1.30\% \\
+    \textbf{\method{} (Full)}  & ON  & Dynamic full     & 61.5  & 48.0  & 37.9  & 6.62\% (SI: \textbf{3.69\%}) & \textbf{3.87\%} (SI: \textbf{3.06\%}) & \textbf{1.30\%} \\
+    \bottomrule
+  \end{tabular}}
+  \vspace{-1mm}
+  {\footnotesize $^\ast$Global train constant ($0.6574$) includes handless PointOdyssey ($1.034$); strict 6-hand-dataset mean ($0.6165$) is tracked in \texttt{PENDING-P01-PATCH}.}
+\end{table*}
+
+\paragraph{Semantic Interior Hand-Joint Querying vs.\ Direct MANO \& Alternatives.}
+Table~\ref{tab:ablations}a tests our mechanistic analysis of semantic interior hand-joint querying (Sec.~\ref{sec:method_queries}) on the exact same Open-D4RT backbone and \texttt{v1\_core} training data.
+Replacing semantic 4D hand queries with a direct visual-to-MANO regression head (\texttt{A1}) degrades world hand MPJPE by $2.72\times$ on HOT3D ($64.0\rightarrow 174.5\,\text{mm}$), $3.32\times$ on ARCTIC ($49.8\rightarrow 165.4\,\text{mm}$), $4.51\times$ on HOT3D-Fish ($75.7\rightarrow 341.6\,\text{mm}$), and doubles zero-shot ACE camera ATE ($97.5\rightarrow 195.9\,\text{mm}$).
+To rule out the confound that Pass-2 local RGB patch features alone drive this margin, comparing \texttt{A2} (single-pass semantic joint queries, no Pass-2 RGB patch) directly against \texttt{A1} (which likewise omits Pass-2) shows that \texttt{A2} still beats \texttt{A1} by $2.0\times$ on HOT3D ($88.2$ vs.\ $174.5\,\text{mm}$), $2.05\times$ on ARCTIC ($80.6$ vs.\ $165.4\,\text{mm}$), and $3.56\times$ on HOT3D-Fish ($95.9$ vs.\ $341.6\,\text{mm}$), while tying on narrow-FOV tabletop H2O ($101.9$ vs.\ $101.5\,\text{mm}$) before Pass-2 refinement (\texttt{A0}) drops H2O further to $68.4\,\text{mm}$ and halves OOD ACE ATE ($202.8\rightarrow 97.5\,\text{mm}$).
+The failure modes align cleanly with Sec.~\ref{sec:method_queries}: without in-gauge 3D hand queries $\mathbf{X}_{q,\text{raw}}$, \texttt{A1} suffers severe 2D reprojection drift ($28.8\text{--}57.6\,\text{px}$ at step $1{,}000$), collapses when wide-angle fisheye optics invalidate implicit depth regression, and loses closed-form hand--scene scale coupling.
+Reverting to a pinhole-only camera solver without UCPE viewing rays (\texttt{A3}) degrades every distorted and OOD suite, confirming the need to close the optical gauge.
+Direct inference-time comparison between interior joint queries $\mathbf{X}_{q,\text{raw}}$ and sampling D4RT's surface depth map $D(u_j,v_j)$ under grasp occlusion is tracked in Table~\ref{tab:ablations}c \pending{PENDING-SURF-DEPTH}{(surface-depth control)}, and center-versus-peripheral ray angular error diagnostics for Eq.~\eqref{eq:ucpe_proj} in \pending{PENDING-RAY-ERR}{(Supp.\ Table)}.
+
+\paragraph{Zero-MLP Closed-Form Swing-IK vs.\ Learned Rotation MLP.}
+Table~\ref{tab:ablations}b isolates our zero-MLP Swing-IK readout (Eqs.~\eqref{eq:swing_ik}--\eqref{eq:alg_rodrigues}, $0$ learned rotation parameters, $0.76\text{M}$ total added params) against a matched $1{,}200$-step fine-tune retaining the $1.42\text{M}$ \texttt{mano\_mlp} from identical \texttt{s20k} weights.
+Eliminating the learned rotation MLP lowers root-relative MPJPE (\texttt{RR}) on all \textbf{$6/6$} suites, improves blind focal calibration on \textbf{$5/6$} suites, and improves world hand MPJPE on \textbf{$5/6$} suites---including a \textbf{$-71.5\,\text{mm}$ ($-28.6\%$)} reduction on zero-shot OOD ACE ($250.3\rightarrow 178.7\,\text{mm}$; $-82.1\,\text{mm}$ at step $600$: $235.6\rightarrow 153.5\,\text{mm}$) and $-3.5\text{ to }-4.2\,\text{mm}$ on ARCTIC and both synthetic fisheye suites (only in-domain tabletop H2O trails at $39.5$ vs.\ $35.5\,\text{mm}$).
+Because no learned MLP can shortcut MANO pose supervision, $100\%$ of kinematic gradients tighten the shared 3D point readout \texttt{xyz\_head} while preserving exact $\mathrm{SO}(3)$ equivariance under OOD viewpoint shift.
+Inside our CUDA-graphed streaming engine (with zero-cuSOLVER $3{\times}3$ adjugate Gauss--Newton inside the post-hand graph), zero-MLP Swing-IK matches eager inference to \textbf{$0.0000\,\text{mm}$} across 600f HOT3D and reaches $46.1\,\text{mm}$ world hand / $28.3\,\text{mm}$ ATE ($37.7\,\text{mm}$ Cam, winning HOT3D/ARCTIC camera hand $30.6$ / $46.7\,\text{mm}$) vs.\ $42.5 / 26.1\,\text{mm}$ for the $21.2\text{k}$-step \texttt{mano\_mlp} control; full joint convergence of our unified final preset (zero-MLP Swing-IK + all-32f block-causal decoder + temporal UV propagation) is scheduled under \pending{PENDING-30K}{(final 30k refresh)}.
+
+\paragraph{Factorized Gauge Closure: Metric Ruler vs.\ Static World Anchors.}
+Table~\ref{tab:ablations}c cleanly separates our two physical gauge references on identical frozen weights across all $115$ unbiased holdout sequences:
+(1)~\textbf{Hands closing the metric gauge}: enabling dynamic anatomical bone scaling drops world hand error from $400.3\,\text{mm}$ (raw) and $92.2\,\text{mm}$ (train constant) down to $61.5\,\text{mm}$ (a $\sim 33\%$ reduction vs.\ constant), cuts H2O streaming scene depth \texttt{AbsRel} from $74.39\%$ / $14.94\%$ to $6.62\%$, and brings TACO depth \texttt{AbsRel} to $3.87\%$ ($3.39\%$ / $1.16\%$ scale error on the \texttt{s15k} 16-clip \texttt{E1-3} suite) while \emph{improving} Open-D4RT's scale-invariant depth geometry (H2O \texttt{SI-AbsRel} $5.91\%\rightarrow 3.69\%$; TACO $16.68\%\rightarrow 3.06\%$; handless PointOdyssey preserves $\delta_1$ at $90.4\%$ vs.\ $91.9\%$ while cutting metric \texttt{AbsRel} from $34.8\%$ to $17.3\%$).
+(2)~\textbf{Static scene closing the world gauge}: enabling cross-camera persistent anchors leaves camera-frame hands unchanged ($47.9\rightarrow 48.0\,\text{mm}$) while cutting online camera ATE by $75\%$ ($153.2\rightarrow 37.9\,\text{mm}$).
+
+We explicitly note two honest nuances of self-gauging.
+First, fixed mean-hand shape ($\boldsymbol{\beta}{=}0$) with dynamic bone scaling achieves $60.4\,\text{mm}$ average world error---comparable to predicted $\boldsymbol{\beta}$ ($61.5\,\text{mm}$)---showing that the \emph{anatomical bone-length prior} drives most average gain, whereas per-wearer $\boldsymbol{\beta}$ specifically prevents scale inversion across distinct hand sizes (across $8$ HOT3D subjects, Pearson correlation between GT bone length and scale is $r{=}+0.495$ with predicted $\boldsymbol{\beta}$ vs.\ $r{=}-0.644$ with $\boldsymbol{\beta}{=}0$, improving large-hand subjects by $15\text{--}30\,\text{mm}$ and TACO from $45.9\rightarrow 21.1\,\text{mm}$).
+Second, on tightly canonicalized in-domain streams, the unfrozen 1.16B backbone already produces narrow raw scale dispersion ($s{\approx}0.59\text{--}0.64$), so in-domain camera ATE is nearly tied between dynamic and constant scales ($37.9$ vs.\ $37.6\,\text{mm}$); we evaluate strict hand-only constant ($s{=}0.6165$) and OOD focal/scale perturbations in \pending{PENDING-P01-PATCH}{(Supp.\ \& Table~\ref{tab:ablations}c update)}.
+Extended ablations on anchor slot capacity ($K_a\in\{0,1,2,4,6\}$) and static-point weighting are provided in the Supplementary Material.
+
+\subsection{Data-Volume \& Heterogeneous Partial-Label Scaling}
+\label{sec:exp_scaling}
+
+\begin{figure}[t]
+  \centering
+  \fbox{\parbox{0.96\linewidth}{\centering\vspace{2.0cm}
+    \textbf{Figure 4 (Data Scaling Curves Placeholder --- \pending{PENDING-SCALING}{}):}
+    (a) Controlled nested-subset power-law scaling ($1\% / 3\% / 10\% / 30\% / 100\%$ of \texttt{v2\_clean}, $0.13\text{M}\rightarrow 12.65\text{M}$ unique frames, \texttt{val}-only early stopping) across ID World MPJPE, Zero-Shot ACE, Metric Depth AbsRel, and 600f Streaming ATE.
+    (b) Heterogeneous partial-label tier expansion ($0.59\text{M}\rightarrow 2.28\text{M}\rightarrow 3.42\text{M}\rightarrow 12.65\text{M}$), isolating gains from $9.2\text{M}$ hand-masked depth/SLAM frames.
+  \vspace{2.0cm}}}
+  \caption{\textbf{Data-volume and heterogeneous partial-label scaling.} Sharing the exact 3D/2D coordinate readout heads between hands and scene points enables smooth scaling across two orders of magnitude and lets hand-free depth/SLAM corpora directly boost zero-shot OOD hand--camera accuracy.}
+  \label{fig:scaling}
+\end{figure}
+
+A key structural payoff of sharing the final 3D/2D coordinate readout heads (\texttt{xyz\_head}, \texttt{uv\_head}, \texttt{visibility\_head}) between hand joints and scene points is that \method{} can train cleanly on massive 3D scene datasets without requiring 3D hand labels.
+As an initial empirical signal during our main \texttt{exp\_master\_30k} run, expanding from \texttt{v1\_core} ($2.28\text{M}$ frames, step $17.6\text{k}$) to \texttt{v2\_clean} ($12.65\text{M}$ frames, adding $1.14\text{M}$ static-camera RGB-D hand frames and $9.2\text{M}$ strictly hand-masked stereo depth and Aria SLAM frames) reduced zero-shot OOD \textbf{ACE} camera ATE by $2.27\times$ ($71.8\rightarrow 31.6\,\text{mm}$), 2D hand error by $2.28\times$ ($58.8\rightarrow 25.8\,\text{px}$), focal error from $29.8\%$ to $12.3\%$, and world hand error from $242.5$ to $189.2\,\text{mm}$ within $1{,}400$ steps.
+Because this mid-run transition is coupled with additional optimization steps, Fig.~\ref{fig:scaling} will report fully controlled cold-start scaling curves across strictly nested subsets ($1\%\text{--}100\%$ of \texttt{v2\_clean}) and progressive partial-label tiers with \texttt{val}-only checkpoint selection \pending{PENDING-SCALING}{(controlled runs queued)}.
+
+\subsection{Qualitative In-the-Wild Reconstruction}
+\label{sec:exp_wild}
+
+\begin{figure*}[t]
+  \centering
+  \fbox{\parbox{0.97\linewidth}{\centering\vspace{2.1cm}
+    \textbf{Figure 5 (In-the-Wild Qualitative Reconstruction Placeholder):}
+    Uncalibrated multi-minute industrial egocentric footage (BuildAI / Factory captures; zero ground-truth labels). Top row: reprojected bimanual MANO meshes on raw RGB frames. Bottom row: oblique world-space 4D views showing coherent camera trajectories, bimanual hand paths, and metrically grounded colored scene point clouds across minutes of interaction.
+  \vspace{2.1cm}}}
+  \caption{\textbf{Qualitative generalization to uncalibrated in-the-wild footage.} Without camera intrinsics, hand detectors, or external SLAM, \method{} closes optical, metric, and world-frame gauges online over multi-minute real-world captures.}
+  \label{fig:wild}
+\end{figure*}
+
+Figure~\ref{fig:wild} presents qualitative reconstructions on uncalibrated, multi-minute industrial egocentric captures (BuildAI factory footage) outside all training benchmarks.
+Even under unfamiliar head-mounted lenses, rapid tool manipulation, and recurring workspace viewpoints, \method{} maintains visually coherent hand--object reprojections, smooth camera trajectories, and metrically consistent 3D background geometry in a single online pass.

@@ -1,0 +1,47 @@
+% Soma4D — ICCV 2027 Working Manuscript (Drafting Scaffold)
+% Note: Swap documentclass / iccv.sty to official ICCV 2027 author kit upon release.
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage[margin=0.72in,columnsep=0.28in]{geometry}
+\usepackage{times}
+\usepackage{epsfig}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{subcaption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[pagebackref,breaklinks,colorlinks]{hyperref}
+
+% Canonical method macro (never use HandD4RT / GaugeD4RT)
+\newcommand{\method}{\textsc{Soma4D}}
+
+% Explicit visual tracking macro for pending experimental runs
+% Set to empty/clean values once [PENDING-*] runs conclude.
+\newcommand{\pending}[2]{\textcolor{orange!85!black}{\texttt{[#1]}~#2}}
+
+\title{\method: Self-Gauging 4D Egocentric Hand and World Reconstruction}
+
+\author{Anonymous ICCV Submission\\
+Paper ID \texttt{XXXX}}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\input{sections/00_abstract}
+\input{sections/01_intro}
+\input{sections/02_related}
+\input{sections/03_method}
+\input{sections/04_experiments}
+\input{sections/05_conclusion}
+
+{\small
+\bibliographystyle{ieeenat_fullname}
+\bibliography{refs}
+}
+
+\end{document}

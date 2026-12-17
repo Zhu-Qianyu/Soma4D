@@ -1,0 +1,18 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Egocentric \& World-Space 3D Hand Reconstruction.}
+Parametric hand models such as MANO~\cite{mano2017} anchor modern egocentric hand recovery.
+Camera-frame regressors~\cite{aceegohand2026} operate at high frame rates under occlusion but omit camera ego-motion and 3D scene geometry.
+Cascaded world-space pipelines including HaWoR~\cite{hawor2025} and Dyn-HaMR~\cite{dynhamr2025} pair per-frame hand crop detectors and MANO regressors with external SLAM and offline alignment; while accurate on trajectory shape when intrinsics are known and post-hoc $\mathrm{Sim}(3)$ alignment is allowed, multi-stage decoupling runs slowly and degrades under unknown optics.
+Concurrent feed-forward models---InfiniHand~\cite{infinihand2026}, EgoFound3R~\cite{egofound3r2026}, EgoHSI3R~\cite{egohsi3r2026}, and EgoXperience~\cite{egoxperience2026}---advance online or end-to-end world-space reconstruction, yet continue to separate parametric MANO regression from projective scene or camera heads.
+\method{} closes this domain split by querying interior 3D hand joints directly through the scene backbone's shared coordinate readout heads, directly coupling anatomical bone length to scene scale and unlocking heterogeneous partial-label scaling.
+
+\paragraph{Feed-Forward 3D/4D Foundation Models \& Persistent Anchoring.}
+Feed-forward geometric transformers such as DUSt3R~\cite{dust3r2024}, VGGT~\cite{vggt2025}, and D4RT~\cite{d4rt2026} reconstruct dense 3D or 4D scene structure directly from multi-frame video, while CUT3R~\cite{cut3r2025} and StreamVGGT~\cite{streamvggt2026} extend feed-forward reconstruction to online streaming without articulated hands or embodied metric scale.
+Long-horizon drift suppression via historical static scene constraints is established in both classical visual SLAM (explicit 3D map points and descriptor graphs in ORB-SLAM3~\cite{orbslam32021}) and learned dense SLAM (dual-view pointmap alignment in MASt3R-SLAM~\cite{mast3rslam2025}).
+Sharing a memory-partition intuition with attention sinks in streaming language models~\cite{streamingllm2024}, \method{} reserves persistent encoder KV-cache slots for frame~0 and promoted keyframes; distinctively, it repurposes D4RT's decoupled $(t_{\text{src}}, t_{\text{cam}})$ query interface so freshly sampled current background pixels and Pass-2 hand queries share one visual memory and decoder without explicit 3D map-point matching.
+
+\paragraph{Camera-Agnostic Geometry \& Anatomical Scale Closure.}
+Spherical camera models (UniK3D~\cite{unik3d2025}) and ray-based positional encodings (UCPE~\cite{ucpe2026}) lift centered-pinhole assumptions across diverse lenses, while monocular 4D transformers remain up-to-scale without external calibration or metric priors.
+Rather than treating lens calibration, metric scaling, and hand reconstruction as separate problems, \method{} jointly closes the optical and metric gauges in closed form by pairing predicted 2D--3D hand--scene correspondences with anatomical bone-length ratios inside one shared query gauge.
