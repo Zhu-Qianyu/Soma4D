@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "soma4d"
+version = "1.0.0"
+description = "Soma4D: Self-Gauging 4D Egocentric Hand and World Reconstruction in Real Time"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Qianyu Zhu" },
+]
+keywords = [
+    "egocentric-vision",
+    "4d-reconstruction",
+    "hand-pose-estimation",
+    "mano",
+    "slam",
+    "universal-camera",
+    "streaming",
+]
+dependencies = [
+    "torch>=2.2.0",
+    "numpy>=1.24.0",
+    "scipy>=1.11.0",
+    "Pillow>=10.0.0",
+    "opencv-python>=4.8.0",
+    "tqdm>=4.66.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "ruff>=0.4.0",
+]
+
+[project.scripts]
+soma4d-infer = "tools.infer_video:main"
+soma4d-export-html = "tools.export_3d_html:main"
+
+[tool.setuptools.packages.find]
+include = ["soma4d*"]

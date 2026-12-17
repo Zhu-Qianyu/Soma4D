@@ -20,6 +20,10 @@ Thumbs.db
 *.swp
 *.swo
 
+# Legacy research scratch trees (kept locally on disk, excluded from clean release repo)
+src/
+scripts/
+
 # Model weights, checkpoints & large binary caches
 *.pt
 *.pth
@@ -38,7 +42,7 @@ Thumbs.db
 *.jsonl
 *.log
 
-# Heavy rendered videos, presentations & local scratch outputs
+# Heavy scratch videos, presentations & local outputs (curated demo/ is explicitly allowed below!)
 *.mp4
 *.mov
 *.avi
@@ -49,6 +53,7 @@ Thumbs.db
 *.pptx
 *.key
 output/
+outputs/
 demo_720p/
 demo_720p_p0002/
 viz_buildai/
@@ -57,6 +62,7 @@ eval_ultralong_minutes/
 p0_eval_s13k/
 audit_fe2/
 vis_diag/
+runs/
 runs_logs/
 figures/
 paper/demos/
@@ -72,11 +78,14 @@ paper/*.toc
 paper/*.fls
 paper/*.fdb_latexmk
 paper/*.synctex.gz
-scripts/vendor/
 
 # Standalone scratch images at repo root
 /*.jpg
 /*.png
 /*.json
+
+# Curated assets & demos explicitly tracked in release repo
 !assets/*.png
 !assets/*.jpg
+!demo/*.mp4
+!demo/*.html

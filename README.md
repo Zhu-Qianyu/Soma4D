@@ -7,7 +7,7 @@
   <a href="#benchmark-highlights"><img src="https://img.shields.io/badge/Speed-114.8%20FPS%20(A100)-0d9488?style=flat-square" alt="Speed"></a>
   <a href="#benchmark-highlights"><img src="https://img.shields.io/badge/KV--Cache-600.1%20MB%20Constant-0284c7?style=flat-square" alt="Memory"></a>
   <a href="#method-embodied-gauge-closure"><img src="https://img.shields.io/badge/MANO%20Rot%20MLP-0%20Params%20(Closed--Form%20Swing--IK)-d97706?style=flat-square" alt="Zero-MLP"></a>
-  <a href="#multi-camera-blind-generalization"><img src="https://img.shields.io/badge/Optics-100%25%20Blind%20Pinhole%20%26%20Fisheye-e11d48?style=flat-square" alt="Blind Optics"></a>
+  <a href="#long-horizon-and-multi-lens-demos"><img src="https://img.shields.io/badge/Optics-100%25%20Blind%20Pinhole%20%26%20Fisheye-e11d48?style=flat-square" alt="Blind Optics"></a>
 </p>
 
 <p>
@@ -36,7 +36,21 @@ Reconstructing metric 4D bimanual hands, camera trajectories, and dense 3D scene
 1. **Optical Gauge Closure (Universal Camera Estimation):** Blindly recovers focal lengths, principal point, and radial-angular distortion $\boldsymbol{\kappa} = (f_x, f_y, c_x, c_y, \alpha, \beta)$ directly from shared 2D–3D query correspondences via a unified slow-gauge MAP normal-equation solver — handling narrow pinhole, ultra-wide Meta Aria, and extreme equidistant fisheye ($\alpha = 0.00$) lenses seamlessly.
 2. **Articulated Pose & Metric Gauge Closure (Zero-MLP Swing-IK + Anatomical Ruler):** Eliminates learned MANO rotation MLPs entirely (`0` rotation params), solving 16 joint rotations analytically via differentiable **Swing-IK + Algebraic Rodrigues** directly from queried 3D hand joints, while locking the scene's unknown raw depth scale $s$ to metric meters using anatomical bone lengths.
 3. **Multi-Minute World Gauge Closure (Cross-Camera Persistent Static Anchors):** Maintains $K_a = 6$ promoted static anchor tubelets with **Max-Min $\mathrm{SE}(3)$ $k$-Center eviction** inside a constant **`600.1 MB`** KV-cache, fusing cross-camera static point queries through a zero-cuSOLVER GPU **Shifted Matrix-Squaring Horn Kabsch** solver for bounded multi-minute world trajectories.
-4. **Online Streaming Engine (`114.8 FPS` + Built-in $\mathrm{SE}(3)$ / Hand 2nd-Order Smoothing):** Pure FlashAttention-2 CUDA Graphs + fixed-lag (`2`-frame / `66 ms`) 2nd-order acceleration regularization $(\mathbf{I} + \lambda \mathbf{D}_2^\top \mathbf{D}_2)^{-1}$ on both camera-frame hands and $\mathrm{SE}(3)$ camera poses (`< 0.03 ms/frame`), suppressing visual jitter by `64–83%` while preserving real-time streaming throughput.
+4. **Online Streaming Engine (`114.8 FPS` + Built-in $\mathrm{SE}(3)$ & Hand 2nd-Order Smoothing):** Pure FlashAttention-2 CUDA Graphs + fixed-lag (`2`-frame / `66 ms`) 2nd-order acceleration regularization $(\mathbf{I} + \lambda \mathbf{D}_2^\top \mathbf{D}_2)^{-1}$ on both camera-frame hands and $\mathrm{SE}(3)$ camera poses (`< 0.03 ms/frame`), suppressing jitter by `64–83%` while preserving real-time streaming throughput.
+
+---
+
+## Long-Horizon and Multi-Lens Demos
+
+All curated demos are included directly in [`demo/`](demo/) (`23.9 MB` total, zero external downloads required):
+
+| Demo | Duration / Scope | Highlights | File |
+|---|---|---|---|
+| **4.85-Min Bare-Hand Pour-Over Coffee (Timelapse Showdown)** | `5,820` frames (`4.85 min`), zero-shot `Xperience-10M` | `100%` blind unseen camera, `16.4 m` path: Full ATE **`28.9 mm`**, Final-Min ATE **`37.1 mm`** vs `1,491.0 mm` without anchors (**`40.2×`** drift reduction), flat `600.1 MB` KV-cache | [`demo/xperience_5min_barehand_timelapse.mp4`](demo/xperience_5min_barehand_timelapse.mp4) |
+| **4.85-Min Bare-Hand Interactive 3D Viewer (Offline HTML)** | `5,820` frames (`4.85 min`), full Three.js White-Studio 3D | Open locally in any browser: orbitable 3D world trajectory (SE(3)-smoothed: pos accel jitter `8.74 → 2.96 mm`), live camera frustum, and articulated bimanual MANO meshes | [`demo/xperience_5min_barehand_3d.html`](demo/xperience_5min_barehand_3d.html) |
+| **6-Camera Diverse-Optics Blind Reprojection** | `6` lenses simultaneously (Pinhole, Aria, Telephoto, ACE, Fisheye `α=0.00`, Wild BuildAI) | One single blind checkpoint (`0` GT intrinsics, `0` distortion params) with smooth 2nd-order regularized 3D MANO reprojection | [`demo/multicam_6lens_reproj_smooth.mp4`](demo/multicam_6lens_reproj_smooth.mp4) |
+| **In-the-Wild Uncut Factory Stream (`BuildAI`)** | `600` frames (`20 s`), unrectified wild fisheye | Zero-shot 4D bimanual manipulation & metric trajectory in an unseen industrial workshop | [`demo/buildai_600f_wild_factory.mp4`](demo/buildai_600f_wild_factory.mp4) |
+| **Egocentric 4D Streaming (`H2O` + `ARCTIC`)** | Multi-sequence online world reconstruction | Joint camera-space reprojection + world-space metric trajectory | [`demo/h2o_arctic_4d_streaming.mp4`](demo/h2o_arctic_4d_streaming.mp4) |
 
 ---
 
@@ -72,7 +86,7 @@ All methods below are evaluated on identical `600`-frame uncut holdout streams (
 | Soma4D (`s12k`, Paper) | Blind | 43.3 | 18.3 | 8.3 | 53.2 | 53.5 | **36.3** | 32.6 | 22.3 | 2.5 | 54.9 | **42.2** | 35.0 / **114.8**$^\ddagger$ |
 | **Soma4D-Final (`S2-4k/5k`)** | **Blind** | **39.0** | 17.3 | 8.1 | **44.9** | **40.1** | — | **23.3** | — | **2.1** | **48.1** | 44.6 | **91.5 / 114.8**$^\ddagger$ |
 
-<sub>$^\dagger$ Camera-space-only baselines predict no world pose or camera trajectory. $^\star$ ViDiHand2 measured with official default `resize=480, fit_mano=False` on RTX A5000 (`57.2 FPS` on A100); at matched `256×256` input, calibrated ViDiHand2 degrades to `53.6 / 29.5 / 9.0 mm` (`Cam / RR / PA`). $^\ddagger$ Zero-retrain FlashAttention-2 CUDA-Graph engine (`V3_graph` on A100, `8.71 ms/f`, `3.05 GB` peak VRAM). Note: when post-hoc global $\mathrm{Sim}(3)$ rescaling and ground-truth pinhole $\mathbf{K}$ are granted, calibrated offline HaWoR attains lower $\mathrm{ATE}_{\mathrm{Sim}(3)}$ (`8.54 mm`), while its raw metric ATE jumps to `205.4 mm`.</sub>
+<sub>$^\dagger$ Camera-space-only baselines predict no world pose or camera trajectory. $^\star$ ViDiHand2 measured with official default `resize=480, fit_mano=False` on RTX A5000 (`57.2 FPS` on A100); at matched `256×256` input, calibrated ViDiHand2 degrades to `53.6 / 29.5 / 9.0 mm` (`Cam / RR / PA`). $^\ddagger$ Zero-retrain FlashAttention-2 CUDA-Graph engine (`8.71 ms/f`, `3.05 GB` peak VRAM). Note: when post-hoc global $\mathrm{Sim}(3)$ rescaling and ground-truth pinhole $\mathbf{K}$ are granted, calibrated offline HaWoR attains lower $\mathrm{ATE}_{\mathrm{Sim}(3)}$ (`8.54 mm`), while its raw metric ATE jumps to `205.4 mm`.</sub>
 
 ### 2. Zero-Shot Multi-Minute Stability (`Xperience-10M` 4.85 min = `5,820` Bare-Hand Frames, `step 5,000` EMA)
 
@@ -106,32 +120,33 @@ Across all $N = 131$ unbiased holdout sequences (`H2O`, `HOT3D`, `ARCTIC`, `OakI
 
 ```text
 Soma4D/
-├── assets/                          # Curated publication figures & demo previews for README
-├── src/hand_d4rt/
-│   ├── hand_d4rt_ucpe.py            # Universal camera model (UCPE) & slow-gauge normal equations
-│   ├── hand_d4rt_master.py          # Unified 4D point-query master model, block-causal decoder, L_temp
-│   ├── closed_form_ik.py            # Zero-MLP differentiable Swing-IK + Algebraic Rodrigues
-│   ├── streaming_anchor.py          # Anchor-causal KV engine & Max-Min SE(3) k-Center eviction
-│   ├── streaming_fast.py            # 114.8 FPS FlashAttention-2 CUDA-Graph engine + SE(3)/Hand Accel2 smoother
-│   ├── mano_layer.py                # Pure-PyTorch chumpy-free differentiable MANO layer (OpenPose-21)
-│   ├── dataset_streaming.py         # 14-dataset heterogeneous partial-label streaming dataloader + optical aug
-│   ├── dataset_ucpe.py              # Artifact-free inward pinhole-to-fisheye reprojection dataset
-│   └── d4rt_backbone.py             # Open-D4RT ViT-g encoder & cross-attention decoder backbone
-├── scripts/
-│   ├── train_hand_d4rt_master.py    # Multi-GPU DDP trainer (`--final-soma4d` preset)
-│   ├── slurm_soma4d_final.sbatch    # 8×A100 Stage-2 training launcher
-│   ├── world_bench/                 # Strict same-protocol 600f + 32f fisheye benchmark suite
-│   │   ├── prepare_and_score.py     # Unified manifest builder & float64 W_0 / Sim(3) / WA scorer
-│   │   ├── run_ours.py              # Soma4D evaluator
-│   │   ├── run_vidihand2.py         # ViDiHand2 (Cal. & Blind, 480p & 256p) evaluator
-│   │   ├── run_hawor.py             # HaWoR (Cal. & Blind) evaluator
-│   │   └── run_aeh_and_infinihand.py# ACE-Ego-Hand & InfiniHand evaluator
-│   ├── export_multicam_reproj_demo.py   # 6-camera diverse-optics blind reprojection demo exporter
-│   ├── render_multicam_reproj_local.py  # 1620×1080 30-FPS H.264 6-panel mesh overlay renderer
-│   ├── export_xperience_5min_html.py    # 4.85-min bare-hand 4D world & mesh bundle exporter
-│   └── build_xperience_3d_html.py       # 100% offline White-Studio Three.js interactive 3D HTML builder
-├── paper/                           # ICCV manuscript LaTeX sources (`main.tex`, `sections/`, `refs.bib`)
-├── requirements.txt
+├── pyproject.toml                   # Installable package metadata (`pip install -e .`)
+├── requirements.txt                 # Minimal runtime dependencies
+├── soma4d/                          # Clean, modular core Python package (`strict=True` ckpt parity)
+│   ├── __init__.py                  # Public API exports
+│   ├── backbone.py                  # 627-tensor Open-D4RT ViT-g encoder & query decoder (SDPA)
+│   ├── camera.py                    # Universal camera MAP normal eqs, proj/unproj, unit-ray wrist, UCPE
+│   ├── ik.py                        # Zero-MLP closed-form Swing-IK + Horn-Power/SVD Kabsch SE(3)
+│   ├── mano.py                      # Chumpy-free BimanualMANO, FastBimanualMANO & mesh skinning
+│   ├── smoother.py                  # Online 2nd-order acceleration smoother (hands + SE(3) camera)
+│   ├── model.py                     # Soma4DConfig, Soma4DModel, checkpoint loader & unified loss
+│   ├── streaming.py                 # 114.8 FPS FlashAttention-2 CUDA-Graph KV engine & Soma4DStreamer
+│   └── data/
+│       ├── optics_aug.py            # Artifact-free inward pinhole-to-fisheye warp & color jitter
+│       └── dataset.py               # 14-dataset pure-egocentric two-tier streaming dataloader
+├── tools/                           # Clean standalone CLI entrypoints
+│   ├── infer_video.py               # Blind 4D streaming on any .mp4 -> .npz + smooth overlay .mp4
+│   ├── train.py                     # Multi-GPU DDP + EMA trainer
+│   ├── eval_benchmark.py            # Online W_0 / Sim(3) long-horizon benchmark evaluator
+│   └── export_3d_html.py            # White-Studio Three.js interactive 3D HTML exporter
+├── demo/                            # Curated long-horizon videos & offline interactive 3D HTML
+│   ├── xperience_5min_barehand_timelapse.mp4
+│   ├── xperience_5min_barehand_3d.html
+│   ├── multicam_6lens_reproj_smooth.mp4
+│   ├── buildai_600f_wild_factory.mp4
+│   └── h2o_arctic_4d_streaming.mp4
+├── assets/                          # Publication figures for README
+├── paper/                           # LaTeX manuscript sources (`main.tex`, `sections/`, `refs.bib`)
 └── README.md
 ```
 
@@ -139,42 +154,56 @@ Soma4D/
 
 ## Quickstart
 
-### 1. Environment Setup
+### 1. Installation
 
 ```bash
 conda create -n soma4d python=3.12 -y
 conda activate soma4d
-pip install -r requirements.txt
+pip install -e .
 ```
 
-Place `MANO_LEFT.pkl` and `MANO_RIGHT.pkl` (from the [official MANO website](https://mano.is.tue.mpg.de/)) in `data/mano/`. Note that `src/hand_d4rt/mano_layer.py` includes a built-in pure-PyTorch chumpy-safe unpickler — **no `chumpy` installation is required**.
+Place `MANO_LEFT.pkl` and `MANO_RIGHT.pkl` (from the [official MANO website](https://mano.is.tue.mpg.de/)) in `data/mano/`. `soma4d/mano.py` includes a built-in pure-PyTorch chumpy-safe unpickler — **no `chumpy` installation is required**.
 
-### 2. Real-Time Blind 4D Streaming Inference (`Python API`)
+### 2. Command-Line Inference & 3D HTML Export
+
+```bash
+# Run blind real-time 4D streaming on any monocular egocentric video
+python tools/infer_video.py \
+  --video demo/buildai_600f_wild_factory.mp4 \
+  --checkpoint checkpoints/ckpt_step05000.pt \
+  --mano-dir data/mano \
+  --out-npz outputs/pred.npz \
+  --out-mp4 outputs/overlay.mp4
+
+# Export predictions into an interactive browser 3D viewer
+python tools/export_3d_html.py \
+  --npz outputs/pred.npz \
+  --out-html outputs/scene_3d.html \
+  --title "BuildAI 4D Reconstruction"
+```
+
+### 3. Python API
 
 ```python
 import torch
-from hand_d4rt.hand_d4rt_ucpe import HandD4RTUCPEConfig
-from hand_d4rt.hand_d4rt_master import HandD4RTMaster, load_soma4d_state_dict
-from hand_d4rt.streaming_fast import TurboPersistentStaticAnchorStream
+from soma4d import Soma4DConfig, Soma4DModel, Soma4DStreamer, load_soma4d_checkpoint
 
 device = torch.device("cuda")
-cfg = HandD4RTUCPEConfig.final_soma4d(mano_dir="data/mano", use_grad_ckpt=False)
-model = HandD4RTMaster(cfg, num_anchor_tubelets=6).to(device).eval()
-
-ckpt = torch.load("checkpoints/ckpt_step05000.pt", map_location="cpu", weights_only=False)
-load_soma4d_state_dict(model, ckpt.get("ema", ckpt["model"]), strict=True)
+cfg = Soma4DConfig.final(mano_dir="data/mano", use_grad_ckpt=False)
+model = Soma4DModel(cfg).to(device).eval()
+load_soma4d_checkpoint(model, "checkpoints/ckpt_step05000.pt", use_ema=True, strict=True)
 
 # 114.8 FPS FlashAttention-2 CUDA-Graph engine with built-in 2-frame (66 ms)
-# 2nd-order acceleration smoothing on BOTH camera-frame hands and SE(3) camera poses!
-streamer = TurboPersistentStaticAnchorStream.soma4d_final(
+# 2nd-order acceleration smoothing on BOTH camera-frame hands and SE(3) camera poses
+streamer = Soma4DStreamer.from_model(
     model,
     device=device,
     accel2_lam=6.0,       # Hand 2nd-order accel smoothing (0.0 to disable)
     cam_accel2_lam=6.0,   # SE(3) camera pose smoothing (0.0 to disable)
-    accel2_lookahead=2,   # 2-frame online streaming lookahead (-1 for full-clip zero-phase)
+    accel2_lookahead=2,   # 2-frame online streaming lookahead (-1 for zero-phase)
 )
 
-# video: FloatTensor [N, 3, 256, 256] in [0, 1] (arbitrary length, 0 GT intrinsics!)
+# video: FloatTensor [N, 3, 256, 256] in [0, 1] (arbitrary length, 0 GT intrinsics)
 out = streamer.run_sequence(video, aspect_ratio=16.0 / 9.0, return_extra=True)
 
 T_w_cam        = out["T_w_cam"]         # [N, 4, 4] metric camera-to-world SE(3)
@@ -184,34 +213,23 @@ cam_params     = out["cam_params"]      # [6]: blind (fx, fy, cx, cy, alpha, bet
 print(f"Streamed {out['num_frames']} frames @ {out['fps']:.1f} FPS | KV={out['kv_cache_mb']:.1f} MB")
 ```
 
-### 3. Training (`Soma4D-Final` Preset)
+### 4. Distributed Training & Benchmark Evaluation
 
 ```bash
-torchrun --standalone --nproc_per_node=8 scripts/train_hand_d4rt_master.py \
-  --final-soma4d \
-  --data-root /path/to/fe2_data \
-  --mano-dir /path/to/mano \
-  --out-dir runs/soma4d_final_stage2_5k \
-  --init-from-ckpt /path/to/stage1_ckpt.pt \
-  --data-mix v3_pure_ego_100h \
-  --steps 5000 --micro-batch 16 --accum-steps 1 \
-  --lr-d4rt 2.0e-5 --lr-hand 3.0e-4 --color-aug --auto-resume
-```
+# Multi-GPU DDP training with EMA
+torchrun --standalone --nproc_per_node=8 tools/train.py \
+  --data-root /path/to/soma4d_data \
+  --mano-dir data/mano \
+  --opend4rt-ckpt /path/to/opend4rt_pretrained.pt \
+  --out-dir runs/soma4d_final \
+  --steps 5000 --batch-size 4 --grad-accum 2 --lr 1.5e-5
 
-### 4. Same-Protocol World Benchmark & Interactive 3D HTML Viewer
-
-```bash
-# 1. Build unified 600f + 32f fisheye benchmark manifest & score all baselines
-python scripts/world_bench/prepare_and_score.py --mode prepare --data-root /path/to/fe2_data
-python scripts/world_bench/run_ours.py --ckpt checkpoints/ckpt_step05000.pt
-python scripts/world_bench/run_vidihand2.py --resizes 480,256 --modes cal,blind
-python scripts/world_bench/prepare_and_score.py --mode score
-
-# 2. Export 4.85-min bare-hand 4D world bundle & assemble 100% offline Three.js HTML viewer
-python scripts/export_xperience_5min_html.py
-python scripts/build_xperience_3d_html.py \
-  --bundle-gz xperience_5min_s5000_bundle.json.gz \
-  --out-html soma4d_xperience_5min_3d.html
+# Online 600-frame benchmark evaluation (W_0 + Sim(3) ATE + Hand MPJPE)
+python tools/eval_benchmark.py \
+  --data-root /path/to/soma4d_data \
+  --checkpoint checkpoints/ckpt_step05000.pt \
+  --mano-dir data/mano \
+  --datasets hot3d arctic h2o
 ```
 
 ---
