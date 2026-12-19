@@ -9,7 +9,7 @@ Contains all rotation, inverse kinematics, and rigid registration primitives:
   for training (`det(R) = +1` guaranteed).
 - `fast_weighted_kabsch_se3` & `horn_3x3_to_rotmat`: Zero-cuSOLVER Horn (1987)
   4x4 quaternion eigensolver via shifted matrix squaring (`< 1e-6` vs SVD, 100%
-  CUDA-Graph safe for 115+ FPS streaming).
+  CUDA-Graph safe for streaming).
 """
 
 from __future__ import annotations

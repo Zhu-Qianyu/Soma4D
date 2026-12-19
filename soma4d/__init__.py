@@ -1,4 +1,4 @@
-"""Soma4D: Self-Gauging 4D Egocentric Hand and World Reconstruction in Real Time."""
+"""Soma4D-0 streams world-space hand motion from monocular video."""
 
 from .backbone import PretrainedOpenD4RT
 from .camera import (
@@ -32,9 +32,11 @@ from .model import (
 from .smoother import smooth_accel2_joints_3d, smooth_accel2_poses_se3
 from .streaming import FlashCUDAGraphKVCacheEngine, Soma4DStreamer
 
+MODEL_NAME = Soma4DModel.model_name
 __version__ = "1.0.0"
 
 __all__ = [
+    "MODEL_NAME",
     "BimanualMANO",
     "FastBimanualMANO",
     "FlashCUDAGraphKVCacheEngine",

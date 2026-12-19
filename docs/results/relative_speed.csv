@@ -1,0 +1,9 @@
+method,intrinsics,output,clip,frames,device,relative_percent,timing_scope
+Soma4D-0,Estimated,world,H2O_s4_h2_1,600,A100,100.0,"S2 step 5000 streaming replay with query capture, RGB resident"
+EgoFound3R,Estimated,world,H2O_s4_h2_1,600,A100,42.0,EgoFound3R pipeline wall time through temporal refinement
+MINT + UKF,Estimated,world,H2O_s4_h2_1,600,A100,15.9,MINT chunked + UKF + MANO to camera joints
+InfiniHand,Nominal,world,H2O_s4_h2_1,600,A100,8.2,InfiniHand dual stream and refinement
+HaWoR,Nominal,world,H2O_s4_h2_1,600,A100,8.1,HaWoR adapter including SLAM
+Dyn-HaMR,Supplied,world,H2O_s4_h2_1,600,A100,2.0,Dyn-HaMR sum of tracker/SLAM/optimization wall seconds incl. startup: 63+23+243
+ACE-Ego-Hand,Unknown,camera,H2O_s4_h2_1,600,A100,177.6,ACE VAE encode and tiled prediction
+ViDiHand2,Nominal,camera,H2O_s4_h2_1,600,A100,60.2,ViDiHand2 model call without MANO fit

@@ -1,6 +1,6 @@
-"""Soma4D Unified Model, Block-Causal Encoding, Checkpoint Loader, and Training Loss.
+"""Soma4D-0 model, Block-Causal Encoding, Checkpoint Loader, and Training Loss.
 
-Maintains 100% parameter-name parity (`strict=True`) with Soma4D final checkpoints
+Maintains 100% parameter-name parity (`strict=True`) with Soma4D-0 checkpoints
 (`ckpt_step05000.pt`) while removing all legacy ablation clutter:
 - Exact 17x17 block-causal spatiotemporal encoder (`[6 persistent anchors | 10 causal live slots]`)
   and matching block-causal query decoder (zero future-frame leakage).
@@ -66,7 +66,7 @@ class Soma4DConfig:
 
     @classmethod
     def final(cls, mano_dir: str | None = None, use_grad_ckpt: bool = False) -> "Soma4DConfig":
-        """Canonical Soma4D Final preset (256x256, Zero-MLP Swing-IK, All-32f Block-Causal)."""
+        """Canonical Soma4D-0 preset (256x256, Zero-MLP Swing-IK, All-32f Block-Causal)."""
         return cls(mano_dir=mano_dir, use_grad_ckpt=use_grad_ckpt)
 
 
@@ -209,7 +209,9 @@ def encode_video_anchor_causal(
 
 
 class Soma4DModel(nn.Module):
-    """Unified Soma4D model for 32-frame training and 115+ FPS long-horizon streaming."""
+    """Soma4D-0 model for 32-frame training and streaming reconstruction."""
+
+    model_name = "Soma4D-0"
 
     def __init__(self, cfg: Soma4DConfig | None = None) -> None:
         super().__init__()

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Unified Online Long-Horizon (600f) Benchmark Evaluator for Soma4D.
+"""Unified Online Long-Horizon (600f) Benchmark Evaluator for Soma4D-0.
 
-Evaluates Soma4D strictly online on held-out sequences (`HOT3D`, `ARCTIC`, `H2O`, `OAKINK`, `TACO`, `HOI4D`)
+Evaluates Soma4D-0 on prepared validation or test sequences (`HOT3D`, `ARCTIC`, `H2O`, `OAKINK`, `TACO`, `HOI4D`)
 under both First-Frame Metric Gauge (`W_0`) and Global `Sim(3)` trajectory alignment, reporting:
   - Camera ATE (`W_0` & `Sim(3)` in mm),
   - World-Space Hand MPJPE (`W_0` in mm),
   - Camera-Space Hand MPJPE, Root-Relative MPJPE, and Procrustes-Aligned PA-MPJPE (mm),
-  - Throughput (FPS) and KV-cache footprint (MB).
+  - Throughput (FPS).
 """
 
 from __future__ import annotations
@@ -118,7 +118,7 @@ def evaluate_unit(
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Evaluate Soma4D online streaming benchmarks")
+    p = argparse.ArgumentParser(description="Evaluate Soma4D-0 online streaming benchmarks")
     p.add_argument("--data-root", type=Path, required=True)
     p.add_argument("--checkpoint", type=Path, required=True)
     p.add_argument("--mano-dir", type=Path, default=None)

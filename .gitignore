@@ -89,3 +89,5 @@ paper/*.synctex.gz
 !assets/*.jpg
 !demo/*.mp4
 !demo/*.html
+!demo/h2o_600.npz
+.venv/

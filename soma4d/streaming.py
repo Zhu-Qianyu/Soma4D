@@ -1,4 +1,4 @@
-"""Real-Time Constant-Memory (600 MB KV) Streaming Engine for Soma4D (115+ FPS).
+"""Streaming inference with a bounded key/value cache for Soma4D-0.
 
 Combines:
 1. `FlashCUDAGraphKVCacheEngine`: Contiguous packed-prefix KV cache (`600.1 MB`) across
@@ -352,7 +352,7 @@ class FlashCUDAGraphKVCacheEngine:
 
 
 class Soma4DStreamer:
-    """Real-time (115+ FPS) infinite-horizon streaming engine for Soma4D."""
+    """Streaming engine for Soma4D-0."""
 
     @classmethod
     def from_model(
@@ -361,7 +361,7 @@ class Soma4DStreamer:
         device: torch.device | str = "cuda",
         **overrides: Any,
     ) -> "Soma4DStreamer":
-        """Create a canonical Soma4D Final streamer with 2nd-order hand + SE(3) camera smoothing."""
+        """Create a Soma4D-0 streamer with 2nd-order hand + SE(3) camera smoothing."""
         dev = torch.device(device)
         kwargs: dict[str, Any] = dict(
             use_static_anchors=True,

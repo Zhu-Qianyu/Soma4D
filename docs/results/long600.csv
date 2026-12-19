@@ -1,0 +1,14 @@
+Method,Intrinsics,Coverage_pct,C_mm,RR_mm,PA_mm,D2_mm_per_frame2,W_mm,W_S_mm,ATE_mm,ATE_S_mm,Valid_hand_frames,Shared_hand_frames,Shared_triples,Camera_frames_used,Prediction_ID
+ACE-Ego-Hand,Unknown,99.99,164.30,32.22,11.42,2.34,,,,,7199,5721,5595,,aeh_kfree
+HaWoR,Nominal,99.99,224.03,23.13,9.06,3.21,493.15,74.91,416.14,69.00,7199,5721,5595,3600,hawor_blind
+InfiniHand,Nominal,94.01,176.51,26.10,9.55,4.18,215.61,66.89,107.61,43.03,6769,5721,5595,3600,infinihand_blind
+ViDiHand2,Nominal,95.60,228.07,15.18,6.85,1.52,,,,,6883,5721,5595,,vidihand2_blind
+MINT,Estimated,92.81,129.05,22.93,8.98,2.51,194.34,86.83,143.58,66.80,6682,5721,5595,3600,mint_blend
+MINT + UKF,Estimated,92.81,129.04,22.94,8.97,1.45,194.40,86.73,143.58,66.80,6682,5721,5595,3600,mint
+EgoFound3R,Estimated,87.72,84.48,23.55,10.48,2.74,135.79,76.28,130.47,61.04,6316,5721,5595,3600,egofound3r
+ACE-Ego-Hand,Supplied,100.00,174.54,34.47,10.65,2.21,,,,,7200,5721,5595,,aeh_kgiven
+HaWoR,Supplied,99.99,54.75,23.47,8.80,3.24,201.66,41.43,205.44,8.54,7199,5721,5595,3600,hawor_cal
+InfiniHand,Supplied,94.01,58.21,27.26,9.06,4.15,137.55,58.98,107.61,43.03,6769,5721,5595,3600,infinihand_cal
+Dyn-HaMR,Supplied,83.11,85.93,29.89,12.95,7.09,160.45,93.31,140.42,22.59,5984,5721,5595,3600,dynhamr_cal
+ViDiHand2,Supplied,95.60,31.41,13.92,6.50,1.52,,,,,6883,5721,5595,,vidihand2_cal
+Soma4D-0,Estimated,100.00,29.36,13.21,7.22,1.54,36.27,21.66,22.94,16.18,7200,5721,5595,3600,Soma4D_s5000_blind

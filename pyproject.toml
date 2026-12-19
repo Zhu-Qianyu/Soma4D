@@ -1,13 +1,13 @@
 [build-system]
-requires = ["setuptools>=68.0", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "soma4d"
 version = "1.0.0"
-description = "Soma4D: Self-Gauging 4D Egocentric Hand and World Reconstruction in Real Time"
+description = "Soma4D-0 — Streaming world-space hand reconstruction with 4D point queries"
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
 requires-python = ">=3.10"
 authors = [
     { name = "Qianyu Zhu" },
@@ -37,8 +37,13 @@ dev = [
 ]
 
 [project.scripts]
-soma4d-infer = "tools.infer_video:main"
-soma4d-export-html = "tools.export_3d_html:main"
+soma4d-infer = "soma4d.cli.infer_video:main"
+soma4d-export-html = "soma4d.cli.export_3d_html:main"
 
-[tool.setuptools.packages.find]
-include = ["soma4d*"]
+[project.urls]
+Repository = "https://github.com/Zhu-Qianyu/Soma4D"
+Issues = "https://github.com/Zhu-Qianyu/Soma4D/issues"
+
+[tool.setuptools]
+packages = ["soma4d", "soma4d.data", "soma4d.cli"]
+package-dir = {"soma4d.cli" = "tools"}

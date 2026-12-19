@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Run Soma4D blind real-time 4D streaming on any monocular egocentric video (.mp4).
+"""Run Soma4D-0 blind real-time 4D streaming on any monocular egocentric video (.mp4).
 
 Examples:
     python tools/infer_video.py \
-        --video demo/buildai_600f_wild_factory.mp4 \
-        --checkpoint checkpoints/soma4d_final.pt \
-        --mano-dir assets/mano \
+        --video input.mp4 \
+        --checkpoint checkpoints/ckpt_step05000.pt \
+        --mano-dir data/mano \
         --out-npz outputs/pred.npz \
         --out-mp4 outputs/overlay.mp4
 """
@@ -19,7 +19,7 @@ import cv2
 import numpy as np
 import torch
 
-from soma4d import OPENPOSE21_PARENTS, Soma4DConfig, Soma4DModel, Soma4DStreamer, load_soma4d_checkpoint
+from soma4d import MODEL_NAME, OPENPOSE21_PARENTS, Soma4DConfig, Soma4DModel, Soma4DStreamer, load_soma4d_checkpoint
 
 FINGER_COLORS_BGR = {
     0: (48, 128, 245),   # Left hand: warm amber-coral
@@ -66,6 +66,8 @@ def render_overlay_mp4(
     """Render clean 2D skeleton reprojection overlay video."""
     out_mp4.parent.mkdir(parents=True, exist_ok=True)
     writer = cv2.VideoWriter(str(out_mp4), cv2.VideoWriter_fourcc(*"mp4v"), fps, (out_size, out_size))
+    if not writer.isOpened():
+        raise OSError(f"Could not open video writer: {out_mp4}")
     n_frames = mano_uv.shape[0]
     for t in range(n_frames):
         rgb = (video_256[t].permute(1, 2, 0).numpy() * 255.0).clip(0, 255).astype(np.uint8)
@@ -89,9 +91,9 @@ def render_overlay_mp4(
 
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Soma4D real-time blind 4D egocentric video inference")
+    p = argparse.ArgumentParser(description="Soma4D-0 real-time blind 4D egocentric video inference")
     p.add_argument("--video", type=Path, required=True, help="Input monocular video (.mp4/.mov/.avi)")
-    p.add_argument("--checkpoint", type=Path, required=True, help="Path to Soma4D checkpoint (.pt)")
+    p.add_argument("--checkpoint", type=Path, required=True, help="Path to Soma4D-0 checkpoint (.pt)")
     p.add_argument("--mano-dir", type=Path, default=None, help="Directory containing MANO_LEFT.pkl & MANO_RIGHT.pkl")
     p.add_argument("--out-npz", type=Path, default=Path("outputs/soma4d_pred.npz"), help="Output prediction .npz")
     p.add_argument("--out-mp4", type=Path, default=None, help="Optional 2D overlay visualization .mp4")
@@ -101,7 +103,18 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--lookahead", type=int, default=2, help="Online lookahead frames (2 = 66ms @ 30fps; -1 = zero-phase)")
     p.add_argument("--no-cuda-graph", action="store_true", help="Disable CUDA Graphs")
     p.add_argument("--device", type=str, default="cuda" if torch.cuda.is_available() else "cpu")
-    return p.parse_args()
+    args = p.parse_args()
+    for path in (args.video, args.checkpoint):
+        if not path.is_file():
+            p.error(f"Missing file: {path}")
+    if args.mano_dir is not None:
+        for side in ("LEFT", "RIGHT"):
+            path = args.mano_dir / f"MANO_{side}.pkl"
+            if not path.is_file():
+                p.error(f"Missing MANO file: {path}")
+    if args.max_frames < 0 or args.max_frames == 1:
+        p.error("--max-frames must be 0 or at least 2")
+    return args
 
 
 def main() -> None:
@@ -109,12 +122,14 @@ def main() -> None:
     device = torch.device(args.device)
 
     video_256, fps, aspect, (h_orig, w_orig) = load_video_rgb_256(args.video, max_frames=args.max_frames)
-    print(f"[Soma4D] Loaded {args.video.name}: {video_256.shape[0]} frames @ {fps:.1f} FPS (orig {w_orig}x{h_orig}, ar={aspect:.2f})")
+    print(f"[{MODEL_NAME}] Loaded {args.video.name}: {video_256.shape[0]} frames @ {fps:.1f} FPS (orig {w_orig}x{h_orig}, ar={aspect:.2f})")
 
+    if len(video_256) % 2:
+        print(f"[{MODEL_NAME}] Dropping the last unpaired frame.")
     cfg = Soma4DConfig.final(mano_dir=str(args.mano_dir) if args.mano_dir else None, use_grad_ckpt=False)
     model = Soma4DModel(cfg).to(device).eval()
     missing, unexpected = load_soma4d_checkpoint(model, args.checkpoint, use_ema=True, strict=True)
-    print(f"[Soma4D] Loaded checkpoint {args.checkpoint.name} (missing={len(missing)}, unexpected={len(unexpected)})")
+    print(f"[{MODEL_NAME}] Loaded checkpoint {args.checkpoint.name} (missing={len(missing)}, unexpected={len(unexpected)})")
 
     streamer = Soma4DStreamer.from_model(
         model,
@@ -127,7 +142,7 @@ def main() -> None:
     )
     res = streamer.run_sequence(video_256, aspect_ratio=aspect, return_extra=True)
     print(
-        f"[Soma4D] Done {res['num_frames']} frames in {res['elapsed_sec']:.2f}s "
+        f"[{MODEL_NAME}] Done {res['num_frames']} frames in {res['elapsed_sec']:.2f}s "
         f"({res['fps']:.1f} FPS | KV={res['kv_cache_mb']:.1f} MB | Peak VRAM={res['peak_vram_mb']:.0f} MB | "
         f"s={res['s_metric']:.3f} | anchors={len(res['promoted_frames'])})"
     )
@@ -135,6 +150,7 @@ def main() -> None:
     args.out_npz.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
         args.out_npz,
+        model_name=MODEL_NAME,
         T_w_cam=res["T_w_cam"].numpy(),
         mano_xyz_cam=res["mano_xyz_cam"].numpy(),
         mano_xyz_world=res["mano_xyz_world"].numpy(),
@@ -146,7 +162,7 @@ def main() -> None:
         fps_video=np.float32(fps),
         aspect=np.float32(aspect),
     )
-    print(f"[Soma4D] Saved predictions -> {args.out_npz}")
+    print(f"[{MODEL_NAME}] Saved predictions -> {args.out_npz}")
 
     if args.out_mp4 is not None:
         render_overlay_mp4(
@@ -156,7 +172,7 @@ def main() -> None:
             args.out_mp4,
             fps=fps,
         )
-        print(f"[Soma4D] Saved overlay video -> {args.out_mp4}")
+        print(f"[{MODEL_NAME}] Saved overlay video -> {args.out_mp4}")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Multi-GPU Distributed (DDP) Training Entrypoint for Soma4D.
+"""Multi-GPU Distributed (DDP) Training Entrypoint for Soma4D-0.
 
 Example (8x A100 / H100):
     torchrun --nproc_per_node=8 tools/train.py \
@@ -29,11 +29,11 @@ from soma4d.data import Soma4DStreamingDataset
 
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Train Soma4D end-to-end with DDP + EMA")
+    p = argparse.ArgumentParser(description="Train Soma4D-0 end-to-end with DDP + EMA")
     p.add_argument("--data-root", type=Path, required=True)
     p.add_argument("--mano-dir", type=Path, default=None)
     p.add_argument("--opend4rt-ckpt", type=Path, default=None, help="Pretrained Open-D4RT backbone checkpoint")
-    p.add_argument("--resume", type=Path, default=None, help="Resume from Soma4D checkpoint")
+    p.add_argument("--resume", type=Path, default=None, help="Resume from Soma4D-0 checkpoint")
     p.add_argument("--out-dir", type=Path, default=Path("runs/soma4d_final"))
     p.add_argument("--steps", type=int, default=5000)
     p.add_argument("--batch-size", type=int, default=4, help="Per-GPU micro-batch size")
