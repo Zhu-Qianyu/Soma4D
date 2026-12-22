@@ -801,7 +801,7 @@
       </nav>
       <div class="nav-actions">
         <a href="https://github.com/Zhu-Qianyu/Soma4D" target="_blank" rel="noopener" style="color:var(--ink);">GitHub</a>
-        <a class="nav-pill" href="assets/site/Soma4D.pdf" target="_blank" rel="noopener">Paper</a>
+        <a class="nav-pill" href="assets/site/Soma4D.pdf?v=2" target="_blank" rel="noopener">Paper</a>
       </div>
     </div>
   </header>
@@ -816,7 +816,7 @@
         </p>
 
         <div class="hero-ctas">
-          <a class="btn-apple" href="assets/site/Soma4D.pdf" target="_blank" rel="noopener">Read the paper</a>
+          <a class="btn-apple" href="assets/site/Soma4D.pdf?v=2" target="_blank" rel="noopener">Read the paper</a>
           <a class="link-chevron" href="#interactive-3d">Explore interactive 3D</a>
           <a class="link-chevron" href="https://github.com/Zhu-Qianyu/Soma4D" target="_blank" rel="noopener">View on GitHub</a>
           <a class="link-chevron" href="#code">Cite</a>
@@ -970,8 +970,8 @@
         </p>
 
         <figure class="editorial-figure">
-          <div class="figure-surface" data-zoom="assets/site/lift.png" data-caption="Figure 1: Across two H2O frames, the right index tip shifts by 2.0 pixels on the 256×256 input grid (left). Soma4D fits the hand (center) and places both poses in a common world frame (right), estimating 24.1 cm of displacement against 24.2 cm ground truth.">
-            <img src="assets/site/lift.png" alt="Figure 1: 2.0 px image motion versus 24.1 cm world displacement on H2O" />
+          <div class="figure-surface" data-zoom="assets/site/lift.png?v=2" data-caption="Figure 1: Across two H2O frames (t₁ and t₂), the right index tip shifts by 2.0 pixels on the 256×256 input grid (left). Soma4D fits the hand (center) and places both poses in a common world frame (right), estimating 24.1 cm of displacement against 24.2 cm ground truth.">
+            <img src="assets/site/lift.png?v=2" alt="Figure 1: 2.0 px image motion versus 24.1 cm world displacement on H2O" />
           </div>
           <figcaption>
             <strong>Figure 1.</strong> Across two H2O frames, the predicted right index tip moves by only <strong>2.0&nbsp;pixels</strong> on the 256×256 grid because the camera follows the hand. Placed in a shared world frame, Soma4D recovers <strong>24.1&nbsp;cm</strong> of displacement against <strong>24.2&nbsp;cm</strong> ground truth.
@@ -992,8 +992,8 @@
         </div>
 
         <figure class="editorial-figure">
-          <div class="figure-surface" data-zoom="assets/point-queries.png" data-caption="Figure 2: Soma4D unified 4D point-query architecture. Scene pixels and 42 learned joint IDs query the same 8-layer cross-attention decoder over 10 recent and 6 persistent frame pairs.">
-            <img src="assets/point-queries.png" alt="Soma4D architecture diagram" />
+          <div class="figure-surface" data-zoom="assets/point-queries.png?v=2" data-caption="Figure 2: Soma4D unified 4D point-query architecture. Scene pixels and 42 learned joint IDs query the same 8-layer cross-attention decoder over 10 recent and 6 persistent frame pairs.">
+            <img src="assets/point-queries.png?v=2" alt="Soma4D architecture diagram" />
           </div>
           <figcaption>
             <strong>Figure 2.</strong> Scene pixels and 42 learned hand-joint IDs read the same bounded key–value memory. A second hand pass appends the predicted pixel, a 9×9 RGB patch and viewing ray before closed-form Swing-IK, shared bone-length scaling and 3D–3D rigid alignment.
@@ -1462,7 +1462,7 @@ soma4d-export-html --npz outputs/pred.npz --out-html outputs/scene.html</code></
           Soma4D · Streaming World-Space Hand Reconstruction
         </div>
         <div class="footer-links">
-          <a href="assets/site/Soma4D.pdf" target="_blank" rel="noopener">Paper</a>
+          <a href="assets/site/Soma4D.pdf?v=2" target="_blank" rel="noopener">Paper</a>
           <a href="https://github.com/Zhu-Qianyu/Soma4D" target="_blank" rel="noopener">GitHub</a>
           <a href="docs/usage.md" target="_blank" rel="noopener">Documentation</a>
           <a href="#top">Back to top</a>
