@@ -2,7 +2,7 @@
 
 # Soma4D-0
 
-**基于四维点查询的世界坐标系手部运动流式重建**
+**基于点查询的世界坐标系手部运动流式重建**
 
 [72 秒发布视频](demo/Soma4D-0.mp4) · [交互式三维演示](demo/xperience_5min_barehand_3d.html) · [实验数据](docs/results/README.md) · [English](README.md)
 

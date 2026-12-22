@@ -2,7 +2,7 @@
 
 # Soma4D-0
 
-**Streaming World-Space Hand Reconstruction with 4D Point Queries**
+**Streaming World-Space Hand Reconstruction via Point Queries**
 
 [Watch the 72-second demo](demo/Soma4D-0.mp4) · [Try the sample](#try-the-sample) · [Run inference](#run-inference) · [Results](#results) · [中文](README.zh-CN.md)
 

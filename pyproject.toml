@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "soma4d"
 version = "1.0.0"
-description = "Soma4D-0 — Streaming world-space hand reconstruction with 4D point queries"
+description = "Soma4D-0 — Streaming world-space hand reconstruction via point queries"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
