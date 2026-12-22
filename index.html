@@ -443,6 +443,21 @@
       font-size: 13px;
       color: var(--ink-dark-secondary);
     }
+    .dark-footnote {
+      margin: 18px 0 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink-dark-secondary);
+    }
+    .dark-footnote strong {
+      color: var(--ink-dark-primary);
+      font-weight: 500;
+    }
+    .dark-footnote code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-dark-primary);
+    }
 
     /* Apple Segmented Control */
     .segmented-wrap {
@@ -875,11 +890,11 @@
             </div>
             <h3>Live WebGL 4D Trajectory &amp; Hand Viewer</h3>
             <p>
-              Loads the self-contained 5,820-frame Three.js scene (9.8&nbsp;MB). Drag to orbit, scrub through time and compare Recent Only against Persistent Views.
+              Loads the self-contained 5,820-frame Three.js scene (10.3&nbsp;MB). Drag to orbit, scrub through time and compare Recent Only against Persistent Views.
             </p>
             <div class="stage-3d-actions">
               <button class="btn-apple" id="launch-3d-btn" type="button">Launch Interactive 3D</button>
-              <a class="link-chevron" href="demo/xperience_5min_barehand_3d.html?v=4" target="_blank" rel="noopener">Open fullscreen</a>
+              <a class="link-chevron" href="demo/xperience_5min_barehand_3d.html?v=5" target="_blank" rel="noopener">Open fullscreen</a>
             </div>
           </div>
         </div>
@@ -899,9 +914,12 @@
           </div>
           <div>
             <div class="ds-val">85.01 FPS</div>
-            <div class="ds-lbl">Single NVIDIA A100 · 600.1 MiB KV cache</div>
+            <div class="ds-lbl">Tracking only · A100 · 600.1 MiB KV</div>
           </div>
         </div>
+        <p class="dark-footnote">
+          <strong>Note on inference speed:</strong> The 85+ FPS streaming throughput covers real-time 4D hand reconstruction, camera tracking, and sparse static anchors—not dense background point-cloud reconstruction. The per-camera 144&times;144 spatial point clouds shown above (<code>Cam 1</code>–<code>Cam 3</code>) are queried offline on selected keyframes strictly for 3D scene visualization.
+        </p>
       </div>
     </section>
 
@@ -1490,7 +1508,7 @@ soma4d-export-html --npz outputs/pred.npz --out-html outputs/scene.html</code></
     if (launchBtn) {
       launchBtn.addEventListener('click', () => {
         const iframe = document.createElement('iframe');
-        iframe.src = 'demo/xperience_5min_barehand_3d.html?v=4';
+        iframe.src = 'demo/xperience_5min_barehand_3d.html?v=5';
         iframe.title = 'Soma4D 4.85-minute interactive 3D reconstruction';
         iframe.allow = 'fullscreen';
         stageCover.remove();

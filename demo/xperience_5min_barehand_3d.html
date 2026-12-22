@@ -220,6 +220,7 @@
     <button class="v-btn" id="cam-cloud-1" title="Toggle Camera 2 (f=60) Point Cloud">Cam 2</button>
     <button class="v-btn" id="cam-cloud-2" title="Toggle Camera 3 (f=128) Point Cloud">Cam 3</button>
   </div>
+  <div style="font-size:10px;line-height:1.35;color:var(--muted);margin-top:-2px;">Offline keyframe viz only (dense clouds do not run at 85 FPS).</div>
   <div class="sec-lbl" style="margin-top:2px;">Point Cloud Style</div>
   <div class="cam-grid" style="grid-template-columns:1fr 1fr 1fr;">
     <button class="v-btn active" id="style-hybrid" title="RGB Surface + Glowing Object Edges">Spatial</button>
@@ -1440,7 +1441,7 @@ function fmtTime(sec) {
   document.getElementById("m-hand").textContent = `${S.world_hand_on_mm} / ${S.pa_mm} mm`;
   document.getElementById("m-cam-f").textContent = `Blind fx=${S.blind_fx} (GT ${S.gt_fx}, α=${S.blind_alpha})`;
   document.getElementById("m-sys").textContent = `${S.kv_mb} MB KV`;
-  document.getElementById("m-fps").textContent = `86.2 FPS (NVIDIA A100)`;
+  document.getElementById("m-fps").textContent = `86.2 FPS · Tracking only (A100)`;
 
   const sc = document.getElementById("scrubber");
   sc.max = String(M - 1);
