@@ -25,4 +25,4 @@ The [600-frame sample](h2o_600.npz) contains model predictions for H2O h2-1, wit
 
 These earlier visualizations include overlays and may show historical model labels. Use original footage for inference.
 
-The release video includes adapted [GenRobot Gen-EgoData](https://huggingface.co/datasets/jdopensource/Gen-EgoData) frames with synchronized crops and predicted joint overlays under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The [NTU](https://www.ntu.edu.sg/) and [MARS Lab](https://marslab.tech/) marks appear in the opening.
+The release video includes adapted [GenRobot Gen-EgoData](https://huggingface.co/datasets/jdopensource/Gen-EgoData) frames with synchronized crops and predicted joint overlays under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

@@ -114,6 +114,14 @@
     position: fixed; bottom: 84px; left: 16px; z-index: 10;
     padding: 8px; width: 224px;
   }
+  @media (max-height: 860px) {
+    #pip-card {
+      left: auto;
+      right: 16px;
+      bottom: 118px;
+      width: 200px;
+    }
+  }
   #pip-card .pip-hdr {
     display: flex; justify-content: space-between; align-items: center;
     font-size: 10.5px; font-weight: 700; color: var(--ink); margin-bottom: 6px;
@@ -1420,7 +1428,7 @@ function fmtTime(sec) {
   document.getElementById("m-hand").textContent = `${S.world_hand_on_mm} / ${S.pa_mm} mm`;
   document.getElementById("m-cam-f").textContent = `Blind fx=${S.blind_fx} (GT ${S.gt_fx}, α=${S.blind_alpha})`;
   document.getElementById("m-sys").textContent = `${S.kv_mb} MB KV`;
-  document.getElementById("m-fps").textContent = `${S.stream_fps} FPS (A5000) · 113 FPS (A100)`;
+  document.getElementById("m-fps").textContent = `86.2 FPS (NVIDIA A100)`;
 
   const sc = document.getElementById("scrubber");
   sc.max = String(M - 1);

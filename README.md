@@ -4,8 +4,6 @@
 
 **Streaming World-Space Hand Reconstruction with 4D Point Queries**
 
-[MARS Lab](https://marslab.tech/) · [Nanyang Technological University, Singapore](https://www.ntu.edu.sg/)
-
 [Watch the 72-second demo](demo/Soma4D-0.mp4) · [Try the sample](#try-the-sample) · [Run inference](#run-inference) · [Results](#results) · [中文](README.zh-CN.md)
 
 <a href="demo/Soma4D-0.mp4"><img src="assets/soma4d-0.jpg" width="100%" alt="Soma4D-0 reconstructs the hands and scene as the wearer pours milk into a cup. Click to open the video."></a>

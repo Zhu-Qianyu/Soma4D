@@ -4,8 +4,6 @@
 
 **基于四维点查询的世界坐标系手部运动流式重建**
 
-[南洋理工大学](https://www.ntu.edu.sg/) · [MARS Lab](https://marslab.tech/)
-
 [72 秒发布视频](demo/Soma4D-0.mp4) · [交互式三维演示](demo/xperience_5min_barehand_3d.html) · [实验数据](docs/results/README.md) · [English](README.md)
 
 <a href="demo/Soma4D-0.mp4"><img src="assets/soma4d-0.jpg" width="100%" alt="Soma4D-0 从第一视角视频重建倒牛奶时的双手运动。点击查看发布视频。"></a>
