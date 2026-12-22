@@ -809,8 +809,8 @@
 
         <!-- Flagship Film -->
         <div id="film" class="cinema-stage">
-          <video id="hero-video" controls playsinline preload="metadata" poster="assets/soma4d-0.jpg?v=2">
-            <source src="demo/Soma4D-0.mp4?v=2" type="video/mp4" />
+          <video id="hero-video" controls playsinline preload="metadata" poster="assets/soma4d-0.jpg?v=3">
+            <source src="demo/Soma4D-0.mp4?v=3" type="video/mp4" />
             Your browser does not support HTML5 video.
           </video>
         </div>
@@ -879,7 +879,7 @@
             </p>
             <div class="stage-3d-actions">
               <button class="btn-apple" id="launch-3d-btn" type="button">Launch Interactive 3D</button>
-              <a class="link-chevron" href="demo/xperience_5min_barehand_3d.html" target="_blank" rel="noopener">Open fullscreen</a>
+              <a class="link-chevron" href="demo/xperience_5min_barehand_3d.html?v=2" target="_blank" rel="noopener">Open fullscreen</a>
             </div>
           </div>
         </div>
@@ -920,19 +920,20 @@
           <div class="segmented" role="tablist" aria-label="Demo recordings">
             <button class="seg-btn active" data-video-tab="0" type="button">Six Lenses</button>
             <button class="seg-btn" data-video-tab="1" type="button">4.85-Min Coffee</button>
-            <button class="seg-btn" data-video-tab="2" type="button">Wild Factory</button>
-            <button class="seg-btn" data-video-tab="3" type="button">H2O &amp; ARCTIC</button>
+            <button class="seg-btn" data-video-tab="2" type="button">TACO &amp; HOT3D 4D</button>
+            <button class="seg-btn" data-video-tab="3" type="button">H2O &amp; ARCTIC 4D</button>
+            <button class="seg-btn" data-video-tab="4" type="button">Wild Factory (600f)</button>
           </div>
         </div>
 
         <div class="cinema-stage">
-          <video id="gallery-video" controls playsinline preload="metadata" src="demo/multicam_6lens_reproj_smooth.mp4"></video>
+          <video id="gallery-video" controls playsinline preload="metadata" src="demo/multicam_6lens_reproj_smooth.mp4?v=3"></video>
         </div>
         <div class="gallery-caption-row">
           <p id="gallery-caption">
-            <strong>Six uncalibrated lenses.</strong> Smooth 2D reprojections and metric 3D articulation across wide-angle and peripheral views without known intrinsics.
+            <strong>Six uncalibrated cameras (S2 Step-5,000 + online accel2 smoothing).</strong> Single blind model across H2O, HOT3D, ARCTIC, held-out TACO, extreme fisheye (&alpha;&nbsp;=&nbsp;0) and Build AI native factory footage.
           </p>
-          <a id="gallery-download" class="link-chevron" href="demo/multicam_6lens_reproj_smooth.mp4" target="_blank" rel="noopener">Download MP4</a>
+          <a id="gallery-download" class="link-chevron" href="demo/multicam_6lens_reproj_smooth.mp4?v=3" target="_blank" rel="noopener">Download MP4</a>
         </div>
       </div>
     </section>
@@ -1489,7 +1490,7 @@ soma4d-export-html --npz outputs/pred.npz --out-html outputs/scene.html</code></
     if (launchBtn) {
       launchBtn.addEventListener('click', () => {
         const iframe = document.createElement('iframe');
-        iframe.src = 'demo/xperience_5min_barehand_3d.html';
+        iframe.src = 'demo/xperience_5min_barehand_3d.html?v=2';
         iframe.title = 'Soma4D 4.85-minute interactive 3D reconstruction';
         iframe.allow = 'fullscreen';
         stageCover.remove();
@@ -1497,23 +1498,27 @@ soma4d-export-html --npz outputs/pred.npz --out-html outputs/scene.html</code></
       });
     }
 
-    // Video gallery segmented switcher
+    // Video gallery segmented switcher (all unified S2 Step-5,000 + online accel2 smoothed)
     const galleryItems = [
       {
-        src: 'demo/multicam_6lens_reproj_smooth.mp4',
-        cap: '<strong>Six uncalibrated lenses.</strong> Smooth 2D reprojections and metric 3D articulation across wide-angle and peripheral views without known intrinsics.'
+        src: 'demo/multicam_6lens_reproj_smooth.mp4?v=3',
+        cap: '<strong>Six uncalibrated cameras (S2 Step-5,000 + online accel2 smoothing).</strong> Single blind model across H2O, HOT3D, ARCTIC, held-out TACO, extreme fisheye (&alpha;&nbsp;=&nbsp;0) and Build AI native factory footage.'
       },
       {
-        src: 'demo/xperience_5min_barehand_timelapse.mp4',
-        cap: '<strong>4.85-minute coffee sequence (5,820 frames).</strong> Zero-shot bare-hand reconstruction on an unseen camera lens, lowering camera ATE from 887.9 to 29.1 mm.'
+        src: 'demo/xperience_5min_barehand_timelapse.mp4?v=3',
+        cap: '<strong>4.85-minute coffee sequence (5,820 frames, 12&times; timelapse).</strong> Zero-shot bare-hand reconstruction with 3D object edge points, cutting camera ATE from 887.9 to 29.1&nbsp;mm.'
       },
       {
-        src: 'demo/buildai_600f_wild_factory.mp4',
-        cap: '<strong>Build AI factory workshop (600 frames).</strong> Uncalibrated online streaming under clutter, moving objects and real-world head motion.'
+        src: 'demo/taco_hot3d_4d_streaming.mp4?v=3',
+        cap: '<strong>TACO held-out session &amp; HOT3D 4D streaming.</strong> Zero capture-date overlap tool manipulation (19.7&nbsp;mm W<sub>0</sub>) and Meta Aria wide-FOV reconstruction with sharp 3D object edge points.'
       },
       {
-        src: 'demo/h2o_arctic_4d_streaming.mp4',
-        cap: '<strong>H2O &amp; ARCTIC 4D streaming.</strong> Image reprojections paired with metric world-space hand trajectories under persistent reference views.'
+        src: 'demo/h2o_arctic_4d_streaming.mp4?v=3',
+        cap: '<strong>H2O &amp; ARCTIC 4D streaming.</strong> Online accel2-smoothed bimanual MANO meshes, camera trajectories and 3D object edge contours from blind monocular RGB.'
+      },
+      {
+        src: 'demo/buildai_600f_wild_factory.mp4?v=3',
+        cap: '<strong>Build AI factory workshop (600 frames uncut).</strong> Uncalibrated 20-second online streaming with accel2 smoothing and 7,965 reconstructed 3D workbench edge points.'
       }
     ];
     const galleryVideo = document.getElementById('gallery-video');
