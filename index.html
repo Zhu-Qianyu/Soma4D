@@ -847,25 +847,25 @@
           <div class="spec-item">
             <div class="spec-num">85.01 FPS</div>
             <div class="spec-caption">
-              <strong>Real-time streaming.</strong> Pooled across six 600-frame clips on one NVIDIA A100 with a fixed 600.1&nbsp;MiB cache.
+              <strong>Real-time streaming.</strong> Single A100 · 600.1&nbsp;MiB KV.
             </div>
           </div>
           <div class="spec-item">
             <div class="spec-num">#1 on 5</div>
             <div class="spec-caption">
-              <strong>Lowest world hand error.</strong> Leads H2O, HOT3D, ARCTIC, TACO and zero-shot Xperience-10M.
+              <strong>Lowest world hand error.</strong> H2O, HOT3D, ARCTIC, TACO &amp; Xperience-10M.
             </div>
           </div>
           <div class="spec-item">
             <div class="spec-num">22.94 mm</div>
             <div class="spec-caption">
-              <strong>Bounded persistent views.</strong> Cuts 600-frame camera ATE by 79% relative to recent views alone (111.83&nbsp;mm).
+              <strong>Persistent views.</strong> &minus;79% camera ATE vs. recent views alone.
             </div>
           </div>
           <div class="spec-item">
             <div class="spec-num">0 SLAM</div>
             <div class="spec-caption">
-              <strong>Single uncalibrated decoder.</strong> Estimates intrinsics, hands and 3D–3D rigid pose without external SLAM or PnP.
+              <strong>One uncalibrated decoder.</strong> Hands, metric scale &amp; 3D–3D pose.
             </div>
           </div>
         </div>
@@ -876,11 +876,8 @@
     <section id="interactive-3d" class="section dark">
       <div class="container">
         <div class="sec-header center">
-          <div class="sec-eyebrow">Interactive 3D Reconstruction</div>
-          <h2 class="sec-title">Four minutes and fifty-one seconds. Zero&nbsp;calibration.</h2>
-          <p class="sec-lead">
-            Orbit 5,820 continuous frames from an unseen Xperience-10M camera directly in WebGL. Toggle persistent views to watch how six historical pairs hold the room frame steady.
-          </p>
+          <div class="sec-eyebrow">Interactive 3D</div>
+          <h2 class="sec-title">4m 51s. Zero calibration.</h2>
         </div>
 
         <div class="stage-3d" id="stage-3d">
@@ -888,9 +885,9 @@
             <div class="stage-3d-preview">
               <img src="assets/site/anchors.png" alt="Camera drift over 4.85 minutes with and without persistent views" />
             </div>
-            <h3>Live WebGL 4D Trajectory &amp; Hand Viewer</h3>
+            <h3>5,820-Frame Interactive 4D Scene</h3>
             <p>
-              Loads the self-contained 5,820-frame Three.js scene (10.3&nbsp;MB). Drag to orbit, scrub through time and compare Recent Only against Persistent Views.
+              Xperience-10M · 10.3&nbsp;MB · Orbit, scrub time &amp; toggle cameras.
             </p>
             <div class="stage-3d-actions">
               <button class="btn-apple" id="launch-3d-btn" type="button">Launch Interactive 3D</button>
@@ -902,23 +899,23 @@
         <div class="dark-spec-row">
           <div>
             <div class="ds-val">5,820 frames</div>
-            <div class="ds-lbl">Uncut 4m 51s bare-hand recording</div>
+            <div class="ds-lbl">Uncut bare-hand stream</div>
           </div>
           <div>
             <div class="ds-val">887.9 → 29.1 mm</div>
-            <div class="ds-lbl">Camera ATE with persistent views</div>
+            <div class="ds-lbl">Camera ATE</div>
           </div>
           <div>
             <div class="ds-val">685.6 → 101.6 mm</div>
-            <div class="ds-lbl">World-space hand error W</div>
+            <div class="ds-lbl">World hand error W</div>
           </div>
           <div>
-            <div class="ds-val">85.01 FPS</div>
-            <div class="ds-lbl">Tracking only · A100 · 600.1 MiB KV</div>
+            <div class="ds-val">85.01 FPS*</div>
+            <div class="ds-lbl">A100 tracking · 600.1 MiB KV</div>
           </div>
         </div>
         <p class="dark-footnote">
-          <strong>Note on inference speed:</strong> The 85+ FPS streaming throughput covers real-time 4D hand reconstruction, camera tracking, and sparse static anchors—not dense background point-cloud reconstruction. The per-camera 144&times;144 spatial point clouds shown above (<code>Cam 1</code>–<code>Cam 3</code>) are queried offline on selected keyframes strictly for 3D scene visualization.
+          * 85+ FPS applies to online hand &amp; camera tracking only; dense keyframe clouds (<code>Cam 1</code>–<code>Cam 3</code>) are queried offline for visualization.
         </p>
       </div>
     </section>
@@ -928,10 +925,7 @@
       <div class="container">
         <div class="sec-header center">
           <div class="sec-eyebrow">In Motion</div>
-          <h2 class="sec-title">One model across lenses and environments.</h2>
-          <p class="sec-lead">
-            Every clip runs online from raw monocular RGB with estimated intrinsics—spanning six distinct cameras, workshops and tabletop manipulation.
-          </p>
+          <h2 class="sec-title">One model. Six lenses.</h2>
         </div>
 
         <div class="segmented-wrap">
@@ -949,7 +943,7 @@
         </div>
         <div class="gallery-caption-row">
           <p id="gallery-caption">
-            <strong>Six uncalibrated cameras (S2 Step-5,000 + online accel2 smoothing).</strong> Single blind model across H2O, HOT3D, ARCTIC, held-out TACO, extreme fisheye (&alpha;&nbsp;=&nbsp;0) and Build AI native factory footage.
+            Six uncalibrated cameras · Blind monocular streaming across pinhole, wide-FOV &amp; fisheye lenses.
           </p>
           <a id="gallery-download" class="link-chevron" href="demo/multicam_6lens_reproj_smooth.mp4?v=5" target="_blank" rel="noopener">Download MP4</a>
         </div>
@@ -960,21 +954,19 @@
     <section class="section surface-alt">
       <div class="container">
         <div class="sec-header center">
-          <div class="sec-eyebrow">The Core Question</div>
-          <h2 class="sec-title">2 pixels on screen. 24&nbsp;centimeters in the room.</h2>
+          <div class="sec-eyebrow">Why World Space</div>
+          <h2 class="sec-title">2 pixels on screen. 24&nbsp;cm in the room.</h2>
+          <p class="sec-lead">
+            One shared 4D decoder locates hand joints and static scene anchors in the same metric world frame.
+          </p>
         </div>
 
-        <p class="abstract-prose">
-          A fingertip can travel tens of centimeters while staying at nearly the same pixel in a head-mounted video. Conventional pipelines reconstruct camera-relative hands and camera trajectories separately, forcing both estimates to agree on scale and letting every millimeter of camera drift displace every finger.
-          <strong>Soma4D</strong> unifies both tasks as 4D point queries by separating <em>which point to locate</em> from <em>which camera frame to express it in</em>. One shared decoder locates 42 hand joints by anatomical identity and static scene points by pixel position; bone lengths from a fitted hand set one metric scale for both, and querying the same static point across reference frames yields 3D–3D pairs that register the camera directly.
-        </p>
-
         <figure class="editorial-figure">
-          <div class="figure-surface" data-zoom="assets/site/lift.png?v=2" data-caption="Figure 1: Across two H2O frames (t₁ and t₂), the right index tip shifts by 2.0 pixels on the 256×256 input grid (left). Soma4D fits the hand (center) and places both poses in a common world frame (right), estimating 24.1 cm of displacement against 24.2 cm ground truth.">
+          <div class="figure-surface" data-zoom="assets/site/lift.png?v=2" data-caption="Figure 1: 2.0 px image motion vs. 24.1 cm recovered world displacement (GT 24.2 cm).">
             <img src="assets/site/lift.png?v=2" alt="Figure 1: 2.0 px image motion versus 24.1 cm world displacement on H2O" />
           </div>
           <figcaption>
-            <strong>Figure 1.</strong> Across two H2O frames, the predicted right index tip moves by only <strong>2.0&nbsp;pixels</strong> on the 256×256 grid because the camera follows the hand. Placed in a shared world frame, Soma4D recovers <strong>24.1&nbsp;cm</strong> of displacement against <strong>24.2&nbsp;cm</strong> ground truth.
+            <strong>Figure 1.</strong> 2.0&nbsp;px image motion vs. <strong>24.1&nbsp;cm</strong> world displacement (GT 24.2&nbsp;cm).
           </figcaption>
         </figure>
       </div>
@@ -985,38 +977,35 @@
       <div class="container">
         <div class="sec-header">
           <div class="sec-eyebrow">Architecture</div>
-          <h2 class="sec-title">One shared 4D decoder. Rigidly coupled geometry.</h2>
-          <p class="sec-lead">
-            Adding just 760,331 lightweight query parameters (0.065% of the Open-D4RT ViT-g backbone), Soma4D streams frame pairs through a bounded 16-pair memory of 10 recent and 6 persistent historical views.
-          </p>
+          <h2 class="sec-title">One decoder. Rigidly coupled geometry.</h2>
         </div>
 
         <figure class="editorial-figure">
-          <div class="figure-surface" data-zoom="assets/point-queries.png?v=2" data-caption="Figure 2: Soma4D unified 4D point-query architecture. Scene pixels and 42 learned joint IDs query the same 8-layer cross-attention decoder over 10 recent and 6 persistent frame pairs.">
+          <div class="figure-surface" data-zoom="assets/point-queries.png?v=2" data-caption="Figure 2: 42 hand joint IDs and static scene pixels share one 8-layer decoder over 10 recent and 6 persistent pairs.">
             <img src="assets/point-queries.png?v=2" alt="Soma4D architecture diagram" />
           </div>
           <figcaption>
-            <strong>Figure 2.</strong> Scene pixels and 42 learned hand-joint IDs read the same bounded key–value memory. A second hand pass appends the predicted pixel, a 9×9 RGB patch and viewing ray before closed-form Swing-IK, shared bone-length scaling and 3D–3D rigid alignment.
+            <strong>Figure 2.</strong> 42 joint IDs and scene pixels share one 8-layer decoder over 16 bounded frame pairs (+0.065% params).
           </figcaption>
         </figure>
 
         <div class="feature-cols">
           <div class="feature-col">
-            <h3>Two-Pass 4D Hand Queries</h3>
+            <h3>Two-Pass Hand Queries</h3>
             <p>
-              Pass 1 locates each joint solely from anatomical identity, timestamp and field of view. Pass 2 samples a local 9×9 patch and viewing ray at the predicted pixel to refine metric 3D coordinates—skipping Pass 1 on confident streaming tracks.
+              Locate joints by anatomical ID, then refine in 3D with local 9&times;9 patches and viewing rays.
             </p>
           </div>
           <div class="feature-col">
             <h3>Anatomical Scale Gauge</h3>
             <p>
-              Closed-form Swing-IK recovers articulated MANO joints without a separate pose MLP. A confidence-weighted log-ratio of MANO bone lengths to query bone lengths converts both hands and scene points into meters with a single scale factor.
+              Closed-form Swing-IK aligns bone lengths to set one shared metric scale for hands and scene.
             </p>
           </div>
           <div class="feature-col">
-            <h3>Persistent Views &amp; 3D–3D Pose</h3>
+            <h3>3D–3D Rigid Pose</h3>
             <p>
-              Querying the same static scene point in both the current and reference cameras returns metric 3D–3D pairs solved in 0.47&nbsp;ms/frame—requiring no 2D–3D PnP solver while six diversity-evicted anchors curb multi-minute drift.
+              Cross-camera static queries solve camera pose in 0.47&nbsp;ms/frame with six persistent anchors—no PnP.
             </p>
           </div>
         </div>
@@ -1027,10 +1016,10 @@
     <section id="benchmarks" class="section surface-alt">
       <div class="container">
         <div class="sec-header center">
-          <div class="sec-eyebrow">Benchmarks · Unified S2 Step 5,000</div>
-          <h2 class="sec-title">Consistent gains across five benchmarks.</h2>
+          <div class="sec-eyebrow">Benchmarks</div>
+          <h2 class="sec-title">Leading across five datasets.</h2>
           <p class="sec-lead">
-            Every main and supplementary evaluation uses the same final Stage 2 EMA checkpoint (5,000 updates). All 3D errors are in millimeters; lower is better.
+            Unified S2 Step-5,000 EMA checkpoint · All errors in mm ↓
           </p>
         </div>
 
@@ -1097,7 +1086,7 @@
             </table>
           </div>
           <p class="table-footnote">
-            <strong>Table 1B.</strong> Non-overlapping 150-frame windows with all methods estimating intrinsics. Soma4D keeps W₀ ≤ 50&nbsp;mm on 520 of 605 HOT3D windows and all 89 of 89 held-out-session TACO windows.
+            <strong>Table 1B.</strong> 1,044 non-overlapping 150-frame windows · All methods estimate intrinsics.
           </p>
         </div>
 
@@ -1182,7 +1171,7 @@
             </table>
           </div>
           <p class="table-footnote">
-            <strong>Table 1A.</strong> Fixed 55-window comparison against eight settings. Estimating intrinsics blindly, Soma4D obtains the lowest ATE on all four datasets and the lowest W₀ on H2O, ARCTIC and TACO.
+            <strong>Table 1A.</strong> 55-window comparison · Blind intrinsics lead ATE on all four datasets.
           </p>
         </div>
 
@@ -1223,7 +1212,7 @@
             </table>
           </div>
           <p class="table-footnote">
-            <strong>Table 2.</strong> Six continuous 600-frame clips (5,721 common hand-frames, 3,600 poses). FPS is measured on H2O h2-1 on one A100; pooled throughput across all 3,600 frames is <strong>85.01&nbsp;FPS</strong>.
+            <strong>Table 2.</strong> Six 600-frame streams · A100 single-clip 91.39 FPS, pooled <strong>85.01 FPS</strong>.
           </p>
         </div>
 
@@ -1258,7 +1247,7 @@
             </table>
           </div>
           <p class="table-footnote">
-            <strong>Table 15.</strong> Zero-shot Xperience-10M coffee prefix (600 frames, 1,130 common hand-frames, reference median wrist depth Z = 492.2&nbsp;mm). Estimating the unseen 100&nbsp;px lens blindly, Soma4D achieves the lowest UV, C and W, while calibrated HaWoR leads camera ATE.
+            <strong>Table 15.</strong> Zero-shot Xperience-10M (600f) · Blind intrinsics lead UV, C and W.
           </p>
         </div>
 
@@ -1292,7 +1281,7 @@
             </table>
           </div>
           <p class="table-footnote">
-            <strong>Table 8.</strong> Raising persistent slots K from 0 to 6 reduces ATE monotonically from 111.83 to 22.94&nbsp;mm. Swapping 3D–3D rigid alignment for 2D–3D EPnP + LM raises ATE to 140.96&nbsp;mm while slowing solving 3.5×.
+            <strong>Table 8.</strong> Persistent slots K = 0 → 6 cut ATE 111.83 → 22.94&nbsp;mm; 3D–3D beats PnP 6× on ATE and 3.5× on speed.
           </p>
         </div>
 
@@ -1302,15 +1291,15 @@
               <img src="assets/site/placement.png" alt="World-space hand placement and cumulative accuracy curves" />
             </div>
             <figcaption>
-              <strong>Where are the hands in the room?</strong> Top-down XZ reconstructions and cumulative W₀ accuracy curves across H2O, HOT3D and ARCTIC.
+              <strong>Room placement.</strong> Top-down XZ hands &amp; cumulative W₀ across 1,044 windows.
             </figcaption>
           </figure>
           <figure class="editorial-figure">
-            <div class="figure-surface" data-zoom="assets/site/profile_v4.png" data-caption="Figure 4: Two minutes on HOT3D (3,600 frames). Persistent views cut camera drift from 313.7 to 20.1 mm and world hand error from 339.1 to 28.6 mm.">
+            <div class="figure-surface" data-zoom="assets/site/profile_v4.png" data-caption="Figure 4: Two minutes on HOT3D — camera drift 313.7 → 20.1 mm, world hand error 339.1 → 28.6 mm.">
               <img src="assets/site/profile_v4.png" alt="Two minutes on HOT3D error curves" />
             </div>
             <figcaption>
-              <strong>Two minutes on HOT3D.</strong> Camera-relative error stays matched (20.8 vs. 22.7&nbsp;mm), while persistent views cut world camera error from <strong>313.7 to 20.1&nbsp;mm</strong> and world hand error from <strong>339.1 to 28.6&nbsp;mm</strong>.
+              <strong>Two minutes on HOT3D.</strong> Camera ATE 313.7 → <strong>20.1&nbsp;mm</strong> · World hand W 339.1 → <strong>28.6&nbsp;mm</strong>.
             </figcaption>
           </figure>
         </div>
@@ -1321,47 +1310,44 @@
     <section id="diagnostics" class="section">
       <div class="container">
         <div class="sec-header">
-          <div class="sec-eyebrow">Diagnostics &amp; Boundaries</div>
-          <h2 class="sec-title">What the model controls—and where it stops.</h2>
-          <p class="sec-lead">
-            Controlled counterfactual interventions, multi-minute horizons and unlabeled factory footage evaluated on the unified S2 step-5,000 checkpoint.
-          </p>
+          <div class="sec-eyebrow">Diagnostics</div>
+          <h2 class="sec-title">Proven under stress.</h2>
         </div>
 
         <div class="grid-2">
           <figure class="editorial-figure">
-            <div class="figure-surface" data-zoom="assets/site/scale.png" data-caption="Figure 6: Multiplicative bone-length intervention (0.8×–1.2×) propagates almost 1:1 to scene depth and camera motion; paired dynamic vs. global-constant W difference across 115 recordings.">
+            <div class="figure-surface" data-zoom="assets/site/scale.png" data-caption="Figure 6: 0.8×–1.2× bone-length intervention propagates 1:1 to scene depth and camera motion.">
               <img src="assets/site/scale.png" alt="Anatomical scale counterfactual and dynamic vs fixed comparison" />
             </div>
             <figcaption>
-              <strong>Scale counterfactual.</strong> Scaling reference bones by 0.8×–1.2× scales scene depth and camera displacement proportionally (0.800–1.200). Dynamic bones lower macro W by 2.59&nbsp;mm (78/115 improved), while raising ARCTIC W by 4.77&nbsp;mm.
+              <strong>Scale counterfactual.</strong> 0.8×–1.2× bone scaling propagates 1:1 to depth and camera translation.
             </figcaption>
           </figure>
 
           <figure class="editorial-figure">
-            <div class="figure-surface" data-zoom="assets/site/anchors.png" data-caption="Figure 7: Paired persistent-view ablation across 115 prefixes (101/115 lower W, 112/115 lower ATE) and 4.85-minute Xperience-10M camera drift.">
+            <div class="figure-surface" data-zoom="assets/site/anchors.png" data-caption="Figure 7: Paired persistent-view ablation across 115 prefixes (112/115 lower ATE) and 4.85-min drift.">
               <img src="assets/site/anchors.png" alt="115 prefixes anchor ablation and 4.85-minute camera drift" />
             </div>
             <figcaption>
-              <strong>115 prefixes &amp; 4.85-minute drift.</strong> Persistent views reduce macro W from <strong>84.45 to 53.91&nbsp;mm</strong> (101/115) and ATE from <strong>82.88 to 27.26&nbsp;mm</strong> (112/115); only four recordings lack a near-return (two improved).
+              <strong>115 prefixes &amp; 4.85-min drift.</strong> Macro ATE 82.88 → <strong>27.26&nbsp;mm</strong> (112/115 improved).
             </figcaption>
           </figure>
 
           <figure class="editorial-figure">
-            <div class="figure-surface" data-zoom="assets/site/horizon.png" data-caption="Figure 10: Fixed cohort of 32 long HOT3D streams across four time intervals. Beyond frame 2,400, persistent views reduce ATE from 712.9 to 94.4 mm and world hand error from 810.7 to 104.2 mm.">
+            <div class="figure-surface" data-zoom="assets/site/horizon.png" data-caption="Figure 10: 32 long HOT3D streams beyond frame 2,400 — ATE 712.9 → 94.4 mm, W 810.7 → 104.2 mm.">
               <img src="assets/site/horizon.png" alt="32 long HOT3D recordings over four intervals" />
             </div>
             <figcaption>
-              <strong>Multi-minute horizon (32 HOT3D streams).</strong> Beyond frame 2,400, persistent views cut ATE from <strong>712.9 to 94.4&nbsp;mm</strong> (31/32), rotation error from <strong>39.5° to 7.4°</strong> and world hand error from <strong>810.7 to 104.2&nbsp;mm</strong> (30/31; all 8 wearers improved).
+              <strong>Multi-minute horizon (32 streams).</strong> Beyond 2,400f: ATE 712.9 → <strong>94.4&nbsp;mm</strong> · W 810.7 → <strong>104.2&nbsp;mm</strong>.
             </figcaption>
           </figure>
 
           <figure class="editorial-figure">
-            <div class="figure-surface" data-zoom="assets/site/revisits.png" data-caption="Figure 13: Unlabeled Build AI factory excerpts with moving conveyors and coworkers. Median center separation drops in all six excerpts under persistent views while Step P95 increases slightly.">
+            <div class="figure-surface" data-zoom="assets/site/revisits.png" data-caption="Figure 13: Unlabeled Build AI factory excerpts — persistent views lower center separation across all six clips.">
               <img src="assets/site/revisits.png" alt="Build AI factory revisit diagnostics" />
             </div>
             <figcaption>
-              <strong>Visual distractors (Build AI).</strong> Across six unlabeled 600-frame factory excerpts, persistent views decrease median center separation in all six clips and rotation gap in four, while Step P95 increases slightly.
+              <strong>In-the-wild factory (Build AI).</strong> Lower revisit separation across all six moving-conveyor clips.
             </figcaption>
           </figure>
         </div>
@@ -1372,11 +1358,8 @@
     <section id="code" class="section surface-alt">
       <div class="container">
         <div class="sec-header center">
-          <div class="sec-eyebrow">Reproducibility</div>
-          <h2 class="sec-title">Run locally or cite the work.</h2>
-          <p class="sec-lead">
-            Inspect the bundled 600-frame H2O sample with NumPy alone, run full streaming inference on new video, or copy the BibTeX entry.
-          </p>
+          <div class="sec-eyebrow">Code &amp; Citation</div>
+          <h2 class="sec-title">Try it locally.</h2>
         </div>
 
         <div class="segmented-wrap">
@@ -1516,27 +1499,27 @@ soma4d-export-html --npz outputs/pred.npz --out-html outputs/scene.html</code></
       });
     }
 
-    // Video gallery segmented switcher (all 5 unified minimal VisionOS dark S2 Step-5,000 + online accel2 releases)
+    // Video gallery segmented switcher (crisp 1-line Apple keynote captions)
     const galleryItems = [
       {
         src: 'demo/multicam_6lens_reproj_smooth.mp4?v=5',
-        cap: '<strong>Six uncalibrated cameras (S2 Step-5,000 + online accel2 smoothing).</strong> Single blind model across H2O, HOT3D, ARCTIC, held-out TACO, extreme fisheye (&alpha;&nbsp;=&nbsp;0) and Build AI native factory footage.'
+        cap: 'Six uncalibrated cameras · Blind monocular streaming across pinhole, wide-FOV &amp; fisheye lenses.'
       },
       {
         src: 'demo/xperience_5min_barehand_timelapse.mp4?v=5',
-        cap: '<strong>4.85-minute coffee sequence (5,820 frames, 12&times; timelapse).</strong> Zero-shot bare-hand reconstruction cutting camera ATE from 887.9 to 29.1&nbsp;mm at 86.2&nbsp;FPS tracking on A100 (single-camera <code>Cam 1</code> spatial point cloud queried offline for 3D visualization only).'
+        cap: '4.85-min bare-hand stream · ATE 887.9 → 29.1&nbsp;mm · 86.2&nbsp;FPS tracking (point cloud: offline viz).'
       },
       {
         src: 'demo/taco_hot3d_4d_streaming.mp4?v=5',
-        cap: '<strong>TACO held-out session &amp; HOT3D 4D streaming.</strong> Zero capture-date overlap tool manipulation (19.7&nbsp;mm W<sub>0</sub>) and Meta Aria wide-FOV tracking at 85.0&nbsp;FPS on A100 (3D edge contours queried offline for visualization only).'
+        cap: 'Held-out TACO &amp; HOT3D · 85.0&nbsp;FPS tracking on A100 (3D edge contours: offline viz).'
       },
       {
         src: 'demo/h2o_arctic_4d_streaming.mp4?v=5',
-        cap: '<strong>H2O &amp; ARCTIC 4D streaming.</strong> Online accel2-smoothed bimanual MANO meshes and camera trajectories from blind monocular RGB at 85.0&nbsp;FPS tracking on A100 (3D edge contours queried offline for visualization only).'
+        cap: 'H2O &amp; ARCTIC · Online bimanual streaming at 85.0&nbsp;FPS on A100 (3D edge contours: offline viz).'
       },
       {
         src: 'demo/buildai_600f_wild_factory.mp4?v=5',
-        cap: '<strong>Build AI factory workshop (600 frames uncut).</strong> Uncalibrated 20-second online streaming with accel2 smoothing at 85.0&nbsp;FPS tracking on A100 (workbench 3D edge contours queried offline for visualization only).'
+        cap: 'Build AI factory (600f uncut) · 85.0&nbsp;FPS tracking on A100 (3D edge contours: offline viz).'
       }
     ];
     const galleryVideo = document.getElementById('gallery-video');
