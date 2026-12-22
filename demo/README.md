@@ -18,8 +18,11 @@ The [600-frame sample](h2o_600.npz) contains model predictions for H2O h2-1, wit
 | File | What to try |
 |---|---|
 | [Xperience-10M interactive viewer](xperience_5min_barehand_3d.html) | Open locally to orbit the 5,820-frame scene and toggle persistent views or per-camera keyframe point clouds (`Cam 1`–`Cam 3`, offline visualization only). |
-| [Coffee sequence](xperience_5min_barehand_timelapse.mp4) | Follow the 4.85-minute bare-hand recording in 12× time-lapse (86.2 FPS tracking on A100; `Cam 1` spatial cloud queried offline for visualization). |
 | [Six lenses](multicam_6lens_reproj_smooth.mp4) | Inspect online accel2-smoothed finger projections across six uncalibrated cameras and lenses. |
+| [Coffee sequence](xperience_5min_barehand_timelapse.mp4) | Follow the 4.85-minute bare-hand recording in 12× time-lapse (86.2 FPS tracking on A100; `Cam 1` spatial cloud queried offline for visualization). |
+| [TACO and HOT3D](taco_hot3d_4d_streaming.mp4) | World-space bimanual reconstruction on held-out TACO and Meta Aria HOT3D (3D edge clouds queried offline for visualization). |
+| [H2O and ARCTIC](h2o_arctic_4d_streaming.mp4) | Tabletop manipulation and camera trajectories on H2O and ARCTIC (3D edge clouds queried offline for visualization). |
+| [Build AI](buildai_600f_wild_factory.mp4) | Uncut 600-frame in-the-wild factory workshop stream (3D workbench edge cloud queried offline for visualization). |
 
 All demos use the unified final Stage 2 EMA checkpoint (5,000 updates) with online accel2 smoothing. Use original footage for inference.
 

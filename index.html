@@ -938,17 +938,20 @@
           <div class="segmented" role="tablist" aria-label="Demo recordings">
             <button class="seg-btn active" data-video-tab="0" type="button">Six Lenses</button>
             <button class="seg-btn" data-video-tab="1" type="button">4.85-Min Coffee</button>
+            <button class="seg-btn" data-video-tab="2" type="button">TACO &amp; HOT3D 4D</button>
+            <button class="seg-btn" data-video-tab="3" type="button">H2O &amp; ARCTIC 4D</button>
+            <button class="seg-btn" data-video-tab="4" type="button">Wild Factory (600f)</button>
           </div>
         </div>
 
         <div class="cinema-stage">
-          <video id="gallery-video" controls playsinline preload="metadata" src="demo/multicam_6lens_reproj_smooth.mp4?v=3"></video>
+          <video id="gallery-video" controls playsinline preload="metadata" src="demo/multicam_6lens_reproj_smooth.mp4?v=5"></video>
         </div>
         <div class="gallery-caption-row">
           <p id="gallery-caption">
             <strong>Six uncalibrated cameras (S2 Step-5,000 + online accel2 smoothing).</strong> Single blind model across H2O, HOT3D, ARCTIC, held-out TACO, extreme fisheye (&alpha;&nbsp;=&nbsp;0) and Build AI native factory footage.
           </p>
-          <a id="gallery-download" class="link-chevron" href="demo/multicam_6lens_reproj_smooth.mp4?v=3" target="_blank" rel="noopener">Download MP4</a>
+          <a id="gallery-download" class="link-chevron" href="demo/multicam_6lens_reproj_smooth.mp4?v=5" target="_blank" rel="noopener">Download MP4</a>
         </div>
       </div>
     </section>
@@ -1513,15 +1516,27 @@ soma4d-export-html --npz outputs/pred.npz --out-html outputs/scene.html</code></
       });
     }
 
-    // Video gallery segmented switcher (clean final S2 Step-5,000 + online accel2 releases only)
+    // Video gallery segmented switcher (all 5 unified minimal VisionOS dark S2 Step-5,000 + online accel2 releases)
     const galleryItems = [
       {
-        src: 'demo/multicam_6lens_reproj_smooth.mp4?v=3',
+        src: 'demo/multicam_6lens_reproj_smooth.mp4?v=5',
         cap: '<strong>Six uncalibrated cameras (S2 Step-5,000 + online accel2 smoothing).</strong> Single blind model across H2O, HOT3D, ARCTIC, held-out TACO, extreme fisheye (&alpha;&nbsp;=&nbsp;0) and Build AI native factory footage.'
       },
       {
-        src: 'demo/xperience_5min_barehand_timelapse.mp4?v=4',
+        src: 'demo/xperience_5min_barehand_timelapse.mp4?v=5',
         cap: '<strong>4.85-minute coffee sequence (5,820 frames, 12&times; timelapse).</strong> Zero-shot bare-hand reconstruction cutting camera ATE from 887.9 to 29.1&nbsp;mm at 86.2&nbsp;FPS tracking on A100 (single-camera <code>Cam 1</code> spatial point cloud queried offline for 3D visualization only).'
+      },
+      {
+        src: 'demo/taco_hot3d_4d_streaming.mp4?v=5',
+        cap: '<strong>TACO held-out session &amp; HOT3D 4D streaming.</strong> Zero capture-date overlap tool manipulation (19.7&nbsp;mm W<sub>0</sub>) and Meta Aria wide-FOV tracking at 85.0&nbsp;FPS on A100 (3D edge contours queried offline for visualization only).'
+      },
+      {
+        src: 'demo/h2o_arctic_4d_streaming.mp4?v=5',
+        cap: '<strong>H2O &amp; ARCTIC 4D streaming.</strong> Online accel2-smoothed bimanual MANO meshes and camera trajectories from blind monocular RGB at 85.0&nbsp;FPS tracking on A100 (3D edge contours queried offline for visualization only).'
+      },
+      {
+        src: 'demo/buildai_600f_wild_factory.mp4?v=5',
+        cap: '<strong>Build AI factory workshop (600 frames uncut).</strong> Uncalibrated 20-second online streaming with accel2 smoothing at 85.0&nbsp;FPS tracking on A100 (workbench 3D edge contours queried offline for visualization only).'
       }
     ];
     const galleryVideo = document.getElementById('gallery-video');
