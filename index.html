@@ -782,9 +782,85 @@
       section.section { padding: 64px 0; }
       .stage-3d { height: 460px; }
     }
+
+    /* Invite-Code Gate */
+    body.locked { overflow: hidden; background: #fbfbfd; }
+    body.locked > :not(#invite-gate) { display: none !important; }
+    #invite-gate {
+      position: fixed; inset: 0; z-index: 9999;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px; background: #fbfbfd;
+      transition: opacity 0.28s ease;
+    }
+    #invite-gate.hidden { opacity: 0; pointer-events: none; }
+    .gate-card {
+      width: 100%; max-width: 380px;
+      padding: 40px 32px 34px;
+      border-radius: 22px;
+      background: #ffffff;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.06);
+      text-align: center;
+    }
+    .gate-badge {
+      display: inline-block;
+      font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+      color: #6e6e73; margin-bottom: 12px;
+    }
+    .gate-title {
+      margin: 0 0 8px; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; color: #1d1d1f;
+    }
+    .gate-sub {
+      margin: 0 0 24px; font-size: 14px; line-height: 1.5; color: #6e6e73;
+    }
+    .gate-form { display: flex; flex-direction: column; gap: 12px; }
+    .gate-input {
+      width: 100%; box-sizing: border-box;
+      padding: 13px 16px; border-radius: 12px;
+      border: 1px solid rgba(0, 0, 0, 0.14);
+      font-size: 15px; color: #1d1d1f; background: #fbfbfd;
+      outline: none; text-align: center; letter-spacing: 0.04em;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .gate-input:focus {
+      border-color: #0071e3; background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.14);
+    }
+    .gate-btn {
+      width: 100%; padding: 13px 16px; border: 0; border-radius: 12px;
+      background: #1d1d1f; color: #ffffff;
+      font-size: 15px; font-weight: 500; cursor: pointer;
+      transition: background 0.18s ease, transform 0.12s ease;
+    }
+    .gate-btn:hover { background: #000000; }
+    .gate-btn:active { transform: scale(0.99); }
+    .gate-err {
+      min-height: 18px; margin-top: 10px;
+      font-size: 13px; color: #d93025;
+    }
+    @keyframes gate-shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .gate-card.shake { animation: gate-shake 0.32s ease; }
   </style>
 </head>
-<body>
+<body class="locked">
+
+  <!-- Invite-Code Gate -->
+  <div id="invite-gate" role="dialog" aria-modal="true" aria-labelledby="gate-heading">
+    <div class="gate-card" id="gate-card">
+      <div class="gate-badge">Private Preview</div>
+      <h1 class="gate-title" id="gate-heading">Invite Only</h1>
+      <p class="gate-sub">Enter your invite code to access this preview.</p>
+      <form class="gate-form" id="gate-form" autocomplete="off">
+        <input class="gate-input" id="gate-input" type="password" placeholder="Invite code" aria-label="Invite code" autofocus required />
+        <button class="gate-btn" type="submit">Continue</button>
+      </form>
+      <div class="gate-err" id="gate-err" role="alert"></div>
+    </div>
+  </div>
 
   <!-- Minimal Apple Global Nav -->
   <header class="global-nav">
@@ -1597,6 +1673,66 @@ soma4d-export-html --npz outputs/pred.npz --out-html outputs/scene.html</code></
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') lightbox.classList.remove('open');
     });
+
+    // Invite-code gate (SHA-256 + FNV-1a fallback for file://)
+    (function initInviteGate() {
+      const STORAGE_KEY = 'preview_unlocked_v1';
+      const TARGET_SHA256 = '7fa775be8d7559b0968afe5dc20746a3d67c722be331c97a9a5d4721954b8ead';
+      const TARGET_FNV = 0x805eacdd;
+      const gate = document.getElementById('invite-gate');
+      const card = document.getElementById('gate-card');
+      const form = document.getElementById('gate-form');
+      const input = document.getElementById('gate-input');
+      const err = document.getElementById('gate-err');
+
+      function unlock(immediate) {
+        document.body.classList.remove('locked');
+        if (immediate) {
+          gate.remove();
+          return;
+        }
+        gate.classList.add('hidden');
+        setTimeout(() => gate.remove(), 300);
+      }
+
+      if (sessionStorage.getItem(STORAGE_KEY) === '1') {
+        unlock(true);
+        return;
+      }
+
+      function fnv1a(str) {
+        let h = 0x811c9dc5;
+        for (let i = 0; i < str.length; i++) {
+          h = Math.imul(h ^ str.charCodeAt(i), 0x01000193) >>> 0;
+        }
+        return h;
+      }
+
+      async function verify(code) {
+        const norm = code.trim().toLowerCase();
+        if (window.crypto && window.crypto.subtle) {
+          const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(norm));
+          const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+          return hex === TARGET_SHA256;
+        }
+        return fnv1a(norm) === TARGET_FNV;
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        err.textContent = '';
+        if (await verify(input.value)) {
+          sessionStorage.setItem(STORAGE_KEY, '1');
+          unlock(false);
+        } else {
+          err.textContent = 'Invalid invite code.';
+          card.classList.remove('shake');
+          void card.offsetWidth;
+          card.classList.add('shake');
+          input.select();
+        }
+      });
+    })();
   </script>
 </body>
 </html>
