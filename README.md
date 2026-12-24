@@ -49,11 +49,11 @@ soma4d-export-html --npz demo/h2o_600.npz --stride 1 --out-html outputs/sample.h
 
 Open `outputs/sample.html` in a browser. This exporter loads Three.js from jsDelivr. The prebuilt [Xperience-10M viewer](demo/xperience_5min_barehand_3d.html) also works offline.
 
-**For a new video**, supply a compatible checkpoint and the two hand model files from [MANO](https://mano.is.tue.mpg.de/). The repository does not distribute these files. The command below assumes the S2 step-5,000 EMA checkpoint and `MANO_LEFT.pkl` and `MANO_RIGHT.pkl` in `data/mano/`. Use trusted files and an original RGB video without overlays.
+**For a new video**, supply a compatible checkpoint and the two hand model files from [MANO](https://mano.is.tue.mpg.de/). The repository does not distribute these files. The command below assumes the V3 step-17,000 EMA checkpoint and `MANO_LEFT.pkl` and `MANO_RIGHT.pkl` in `data/mano/`. Use trusted files and an original RGB video without overlays.
 
 ```bash
 soma4d-infer --video input.mp4 \
-  --checkpoint checkpoints/ckpt_step05000.pt --mano-dir data/mano \
+  --checkpoint checkpoints/ckpt_step17000.pt --mano-dir data/mano \
   --max-frames 600 --out-npz outputs/pred.npz --out-mp4 outputs/overlay.mp4
 
 soma4d-export-html --npz outputs/pred.npz --out-html outputs/scene.html
@@ -82,7 +82,7 @@ Mean joint error in the first valid camera frame, in millimeters (W₀, lower is
 | MINT | 264.71 | 109.63 | 140.84 |
 | MINT + UKF | 264.74 | 109.60 | 140.80 |
 | EgoFound3R | 115.17 | 109.24 | 92.91 |
-| **Soma4D-0** | **40.11** | **35.46** | **41.97** |
+| **Soma4D-0** | **33.74** | **36.64** | **38.91** |
 
 The comparison covers 955 windows. Hand scoring uses shared valid observations, including 605 of 620 HOT3D windows. The evaluation overlaps development data and includes some HOT3D wearers seen in training. [Full table and 40-window comparison](docs/results/world150_table.csv)
 
@@ -97,12 +97,12 @@ Each dataset contributes two clips selected for camera travel and revisits. We a
 | Dyn-HaMR | Supplied | 160.45 | 140.42 |
 | MINT + UKF | Estimated | 194.40 | 143.58 |
 | EgoFound3R | Estimated | 135.79 | 130.47 |
-| **Soma4D-0** | **Estimated** | **36.27** | **22.94** |
+| **Soma4D-0** | **Estimated** | **39.52** | **29.96** |
 
-Retaining earlier views reduced mean camera error from **111.83 to 22.94 mm**. Long one-way walks with few revisits remain a harder case. Across unseen lenses, a convincing 2D overlay alone cannot verify metric depth.
+Retaining earlier views reduced mean camera error from **104.06 to 29.96 mm** (and world joint error from **117.59 to 39.52 mm**). Long one-way walks with few revisits remain a harder case. Across unseen lenses, a convincing 2D overlay alone cannot verify metric depth.
 
 [Evaluation and timing protocol](docs/results/README.md) · [Full metrics including camera-only methods](docs/results/long600.csv) · [More demos](demo/README.md)
 
 ## Release status
 
-Soma4D-0 is the model name for the S2 step-5,000 EMA results. The research project and Python package retain the Soma4D name. The [earlier manuscript](paper/) describes a prior iteration. Publication details and a final citation are pending. MANO, Open-D4RT and individual datasets have their own terms.
+Soma4D-0 benchmark tables reflect the V3 Stage-1 step-17,000 EMA checkpoint (`opend4rt_v3_t1_20261221/mix`, pre-annealing). The research project and Python package retain the Soma4D name. The [earlier manuscript](paper/) describes a prior iteration. Publication details and a final citation are pending. MANO, Open-D4RT and individual datasets have their own terms.

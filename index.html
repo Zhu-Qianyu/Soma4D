@@ -933,9 +933,9 @@
             </div>
           </div>
           <div class="spec-item">
-            <div class="spec-num">22.94 mm</div>
+            <div class="spec-num">29.96 mm</div>
             <div class="spec-caption">
-              <strong>Persistent views.</strong> &minus;79% camera ATE vs. recent views alone.
+              <strong>Persistent views.</strong> &minus;71% camera ATE vs. recent views alone (27.50 mm cam-hand).
             </div>
           </div>
           <div class="spec-item">
@@ -1095,7 +1095,7 @@
           <div class="sec-eyebrow">Benchmarks</div>
           <h2 class="sec-title">Leading across five datasets.</h2>
           <p class="sec-lead">
-            Unified S2 Step-5,000 EMA checkpoint · All errors in mm ↓
+            V3 Stage-1 Step-17,000 EMA checkpoint (H2O / HOT3D / ARCTIC refreshed; TACO &amp; Xperience-10M from S2-5k) · All errors in mm ↓
           </p>
         </div>
 
@@ -1153,9 +1153,9 @@
                 </tr>
                 <tr class="ours">
                   <td>Soma4D-0</td>
-                  <td class="best">40.11</td><td class="best">20.10</td><td class="best">10.03</td><td class="best">7.76</td>
-                  <td class="best">35.46</td><td class="best">50.26</td><td class="best">18.15</td><td class="best">24.65</td>
-                  <td class="best">41.97</td><td class="best">43.43</td><td class="best">20.36</td><td class="best">27.57</td>
+                  <td class="best">33.74</td><td class="best">21.29</td><td class="best">10.38</td><td class="best">7.19</td>
+                  <td class="best">36.64</td><td class="best">52.03</td><td class="best">18.81</td><td class="best">25.85</td>
+                  <td class="best">38.91</td><td class="best">46.40</td><td class="best">20.72</td><td class="best">32.10</td>
                   <td class="best">19.71</td><td class="best">22.34</td><td class="best">12.32</td><td class="best">12.54</td>
                 </tr>
               </tbody>
@@ -1238,9 +1238,9 @@
                 </tr>
                 <tr class="ours">
                   <td>Soma4D-0 (Estimated K)</td>
-                  <td class="best">37.64</td><td class="best">20.82</td><td class="best">9.78</td><td class="best">7.37</td>
-                  <td>26.84</td><td>45.41</td><td>18.08</td><td class="best">16.74</td>
-                  <td class="best">40.39</td><td class="best">38.61</td><td class="best">20.95</td><td class="best">25.65</td>
+                  <td class="best">31.91</td><td class="best">22.85</td><td class="best">10.18</td><td class="best">7.09</td>
+                  <td>29.77</td><td>46.76</td><td>18.89</td><td>20.19</td>
+                  <td class="best">39.52</td><td class="best">40.77</td><td class="best">21.93</td><td class="best">36.61</td>
                   <td class="best">20.54</td><td class="best">19.84</td><td class="best">12.38</td><td class="best">12.17</td>
                 </tr>
               </tbody>
@@ -1282,13 +1282,13 @@
                 <tr><td>Dyn-HaMR*</td><td class="left">Supplied</td><td>83.11%</td><td>85.93</td><td>29.89</td><td>12.95</td><td>7.09</td><td>160.45</td><td>93.31</td><td>140.42</td><td>22.59</td><td>1.82</td></tr>
                 <tr><td>ViDiHand2</td><td class="left">Supplied</td><td>95.60%</td><td>31.41</td><td>13.92</td><td class="best">6.50</td><td>1.52</td><td>—</td><td>—</td><td>—</td><td>—</td><td>53.91</td></tr>
                 <tr class="ours">
-                  <td>Soma4D-0</td><td class="left">Estimated</td><td>100.00%</td><td class="best">29.36</td><td class="best">13.21</td><td>7.22</td><td>1.54</td><td class="best">36.27</td><td class="best">21.66</td><td class="best">22.94</td><td>16.18</td><td class="best">91.39</td>
+                  <td>Soma4D-0</td><td class="left">Estimated</td><td>100.00%</td><td class="best">27.50</td><td class="best">13.36</td><td>7.62</td><td>1.57</td><td class="best">39.52</td><td class="best">24.78</td><td class="best">29.96</td><td>18.76</td><td class="best">84.85</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p class="table-footnote">
-            <strong>Table 2.</strong> Six 600-frame streams · A100 single-clip 91.39 FPS, pooled <strong>85.01 FPS</strong>.
+            <strong>Table 2.</strong> Six 600-frame streams (V3 s17k EMA) · A100 steady-state <strong>84.85 FPS</strong> (pooled 75.39 FPS incl. CUDA-Graph warmup).
           </p>
         </div>
 
@@ -1344,12 +1344,12 @@
                 </tr>
               </thead>
               <tbody>
-                <tr><td>Recent views only</td><td>0</td><td>96.55</td><td>154.24</td><td>111.83</td><td>163.98</td><td>—</td><td>92.84</td></tr>
+                <tr><td>Recent views only</td><td>0</td><td>117.59</td><td>156.87</td><td>104.06</td><td>149.39</td><td>—</td><td>87.97</td></tr>
                 <tr><td>Persistent + recent (3D–3D, graphed)</td><td>1</td><td>39.18</td><td>51.39</td><td>32.69</td><td>44.59</td><td>—</td><td>90.59</td></tr>
                 <tr><td>Persistent + recent (3D–3D, graphed)</td><td>2</td><td>40.30</td><td>51.14</td><td>29.81</td><td>40.26</td><td>—</td><td>87.94</td></tr>
                 <tr><td>Persistent + recent (3D–3D, graphed)</td><td>4</td><td>38.83</td><td>45.43</td><td>25.56</td><td>33.23</td><td>—</td><td>87.34</td></tr>
-                <tr class="ours"><td>Default (3D–3D, graphed)</td><td>6</td><td class="best">36.27</td><td class="best">40.00</td><td class="best">22.94</td><td class="best">27.46</td><td>—</td><td class="best">87.38</td></tr>
-                <tr class="divider-row"><td colspan="8">Identical Queries, Lens &amp; Camera-Frame Hands (C = 29.36 mm) — Pose Solver Swap</td></tr>
+                <tr class="ours"><td>Default (3D–3D, graphed)</td><td>6</td><td class="best">39.52</td><td class="best">41.41</td><td class="best">29.96</td><td class="best">33.17</td><td>—</td><td class="best">84.85</td></tr>
+                <tr class="divider-row"><td colspan="8">S2-5k Controlled Pose Solver Swap (Identical Queries, Lens &amp; Camera-Frame Hands, C = 29.36 mm)</td></tr>
                 <tr><td>3D–3D rigid alignment (eager GPU)</td><td>6</td><td class="best">36.27</td><td class="best">40.00</td><td class="best">22.94</td><td class="best">27.46</td><td class="best">0.47</td><td>83.21</td></tr>
                 <tr><td>2D–3D PnP (EPnP + LM)</td><td>6</td><td>97.23</td><td>111.11</td><td>140.96</td><td>143.22</td><td>1.64</td><td>68.46</td></tr>
                 <tr><td>2D–3D PnP (RANSAC + LM)</td><td>6</td><td>364.12</td><td>602.16</td><td>467.38</td><td>694.36</td><td>6.00</td><td>53.96</td></tr>
@@ -1357,7 +1357,7 @@
             </table>
           </div>
           <p class="table-footnote">
-            <strong>Table 8.</strong> Persistent slots K = 0 → 6 cut ATE 111.83 → 22.94&nbsp;mm; 3D–3D beats PnP 6× on ATE and 3.5× on speed.
+            <strong>Table 8.</strong> V3 s17k persistent slots K = 0 → 6 cut ATE 104.06 → 29.96&nbsp;mm and W 117.59 → 39.52&nbsp;mm; 3D–3D beats PnP on ATE and speed.
           </p>
         </div>
 
@@ -1474,10 +1474,10 @@ print(f"Image: {np.linalg.norm(duv):.2f} px  |  World: {100*np.linalg.norm(dxyz)
                 <span>Run streaming inference on monocular RGB video</span>
                 <button class="copy-pill" data-copy="snippet-infer" type="button">Copy</button>
               </div>
-              <pre id="snippet-infer"><code># Requires S2 step-5,000 EMA checkpoint and MANO_LEFT.pkl / MANO_RIGHT.pkl
+              <pre id="snippet-infer"><code># Requires V3 step-17,000 EMA checkpoint and MANO_LEFT.pkl / MANO_RIGHT.pkl
 soma4d-infer \
   --video input.mp4 \
-  --checkpoint checkpoints/ckpt_step05000.pt \
+  --checkpoint checkpoints/ckpt_step17000.pt \
   --mano-dir data/mano \
   --max-frames 600 \
   --out-npz outputs/pred.npz \
@@ -1514,7 +1514,7 @@ soma4d-export-html --npz outputs/pred.npz --out-html outputs/scene.html</code></
         Built upon Open-D4RT and MANO. Adapted GenRobot
         <a href="https://huggingface.co/datasets/jdopensource/Gen-EgoData" target="_blank" rel="noopener">Gen-EgoData</a>
         frames appear under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.
-        All benchmark numbers reflect the unified S2 step-5,000 EMA checkpoint.
+        H2O, HOT3D, ARCTIC, and 600-frame benchmark tables reflect the V3 Stage-1 step-17,000 EMA checkpoint (pre-annealing).
       </div>
       <div class="footer-bottom">
         <div>

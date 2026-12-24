@@ -1,6 +1,6 @@
 # Soma4D-0 evaluation
 
-All current tables use the S2 step-5,000 exponential moving average. Internal prediction IDs retain their original spelling to match experiment logs.
+All current tables use the V3 Stage-1 step-17,000 exponential moving average (`opend4rt_v3_t1_20261221/mix`, pre-annealing). Internal prediction IDs retain their original spelling to match experiment logs.
 
 ## Hand and camera errors
 

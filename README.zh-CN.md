@@ -58,7 +58,7 @@ soma4d-export-html --npz demo/h2o_600.npz --stride 1 --out-html outputs/sample.h
 
 ```bash
 soma4d-infer --video input.mp4 \
-  --checkpoint checkpoints/ckpt_step05000.pt --mano-dir data/mano \
+  --checkpoint checkpoints/ckpt_step17000.pt --mano-dir data/mano \
   --max-frames 600 --out-npz outputs/pred.npz --out-mp4 outputs/overlay.mp4
 
 soma4d-export-html --npz outputs/pred.npz --out-html outputs/scene.html
@@ -68,17 +68,17 @@ soma4d-export-html --npz outputs/pred.npz --out-html outputs/scene.html
 
 ## 世界系手部重建结果
 
-以下为 S2 第 5,000 步 EMA 的结果。三个数据集共 955 个 150 帧窗口，每个窗口独立初始化。各方法自行估计内参，使用共同有效观测。W₀ 为初始相机坐标系下的关节平均误差，单位毫米，越低越好。
+以下为 V3 第一阶段第 17,000 步 EMA（`opend4rt_v3_t1_20261221/mix`，尚未做第二阶段精调）的结果。三个数据集共 955 个 150 帧窗口，每个窗口独立初始化。各方法自行估计内参，使用共同有效观测。W₀ 为初始相机坐标系下的关节平均误差，单位毫米，越低越好。
 
 | 方法 | H2O ↓ | HOT3D ↓ | ARCTIC ↓ |
 |:--|--:|--:|--:|
 | MINT | 264.71 | 109.63 | 140.84 |
 | MINT + UKF | 264.74 | 109.60 | 140.80 |
 | EgoFound3R | 115.17 | 109.24 | 92.91 |
-| **Soma4D-0** | **40.11** | **35.46** | **41.97** |
+| **Soma4D-0** | **33.74** | **36.64** | **38.91** |
 
 HOT3D 有 605 个窗口满足共同手部评分条件。评估数据与开发集有重叠，部分 HOT3D 佩戴者在训练中出现过。
 
-在另选的六段 600 帧连续录像上，世界系手部平均误差为 **36.27 mm**。保留历史视角后，相机位置平均误差从 111.83 mm 降至 **22.94 mm**。这些片段包含视角重访，长距离单向移动仍需更多验证。未知镜头上的二维回投效果也不能单独验证深度和尺度。
+在另选的六段 600 帧连续录像上，相机系手部平均误差压至 **27.50 mm**，世界系手部平均误差为 **39.52 mm**。保留历史视角后，相机位置平均误差从 104.06 mm 降至 **29.96 mm**。这些片段包含视角重访，长距离单向移动仍需更多验证。未知镜头上的二维回投效果也不能单独验证深度和尺度。
 
 [完整对比表](docs/results/world150_table.csv) · [长序列指标](docs/results/long600.csv) · [计时明细](docs/results/soma_speed_six.csv) · [更多演示](demo/README.md)

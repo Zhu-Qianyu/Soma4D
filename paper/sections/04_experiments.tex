@@ -33,7 +33,7 @@ Real metric scene depth on H2O and TACO is measured via \texttt{AbsRel} ($\%$), 
   \centering
   \small
   \setlength{\tabcolsep}{4.2pt}
-  \caption{\textbf{Same-protocol comparison on H2O, HOT3D, and ARCTIC} (equal-weight 3-dataset mean on 600-frame online streams and 32-frame synthetic fisheye clips; all errors in $\text{mm}$, rotation in deg). \texttt{Cal.} denotes ground-truth camera intrinsics; \texttt{Blind} denotes unknown intrinsics. \method{} numbers reflect the \texttt{s12k} EMA checkpoint \pending{PENDING-30K}{(refresh with final 30k EMA)} and runtime \pending{PENDING-FPS}{(verify same-GPU parity)}. Best blind/overall values are \textbf{bold}; calibrated HaWoR attains the lowest $\mathrm{Sim}(3)$-aligned trajectory error when post-hoc global alignment and known intrinsics are granted.}
+  \caption{\textbf{Same-protocol comparison on H2O, HOT3D, and ARCTIC} (equal-weight 3-dataset mean on 600-frame online streams and 32-frame synthetic fisheye clips; all errors in $\text{mm}$, rotation in deg). \texttt{Cal.} denotes ground-truth camera intrinsics; \texttt{Blind} denotes unknown intrinsics. \method{} numbers reflect the V3 Stage-1 \texttt{s17k} EMA checkpoint (\texttt{opend4rt\_v3\_t1}, pre-annealing) \pending{PENDING-30K}{(refresh with final 30k+t1v2 EMA)} and runtime \pending{PENDING-FPS}{(verify same-GPU parity)}. Best blind/overall values are \textbf{bold}; calibrated HaWoR attains the lowest $\mathrm{Sim}(3)$-aligned trajectory error when post-hoc global alignment and known intrinsics are granted.}
   \label{tab:main_baselines}
   \resizebox{\textwidth}{!}{%
   \begin{tabular}{l c ccc ccc ccc cc c}
@@ -51,9 +51,9 @@ Real metric scene depth on H2O and TACO is measured via \texttt{AbsRel} ($\%$), 
     InfiniHand~\cite{infinihand2026}   & Blind & 178.0 & 29.4 & 10.0 & 223.5 & 218.2 & 74.4  & 107.6 & 43.0 & 4.6 & 203.3 & 147.4 & 5.19 \\
     InfiniHand~\cite{infinihand2026}   & Cal.  & 66.9  & 30.2 & 9.5  & 151.1 & 158.4 & 67.0  & 107.6 & 43.0 & 4.6 & 111.4 & 68.5  & 5.19 \\
     \midrule
-    \method{} (No Anchors)             & Blind & 43.7  & 18.3 & 8.3 & 169.7 & 263.3 & 90.9  & 135.7 & 66.8 & 13.8 & -- & -- & 40.0 \\
-    \textbf{\method{} (Ours)}          & Blind & 43.3 & 18.3 & 8.3 & \textbf{53.2} & \textbf{53.5} & \textbf{36.3} & \textbf{32.6} & 22.3 & \textbf{2.5} & \textbf{54.9} & \textbf{42.2} & 35.0 / \textbf{114.8}$^\ddagger$ \\
-    \textbf{\method{} (Ours)}          & Cal.  & -- & -- & -- & -- & -- & -- & -- & -- & -- & 50.3 & 36.0 & 35.0 / \textbf{114.8}$^\ddagger$ \\
+    \method{} (No Anchors)             & Blind & 37.3  & 16.3 & 8.0 & 121.3 & 173.2 & 56.8  & 104.1 & 47.4 & 5.8 & -- & -- & 88.0 \\
+    \textbf{\method{} (Ours)}          & Blind & 38.1 & 16.2 & 8.0 & \textbf{50.1} & \textbf{46.2} & \textbf{35.0} & \textbf{30.0} & 18.8 & \textbf{2.0} & \textbf{49.1} & \textbf{39.5} & 78.5 / \textbf{114.8}$^\ddagger$ \\
+    \textbf{\method{} (Ours)}          & Cal.  & -- & -- & -- & -- & -- & -- & -- & -- & -- & 44.0 & 32.7 & 78.5 / \textbf{114.8}$^\ddagger$ \\
     \bottomrule
   \end{tabular}}
   \vspace{-1mm}
@@ -98,12 +98,12 @@ Real metric scene depth on H2O and TACO is measured via \texttt{AbsRel} ($\%$), 
 \end{table*}
 
 Table~\ref{tab:main_baselines} compares \method{} against HaWoR~\cite{hawor2025}, InfiniHand~\cite{infinihand2026}, and ACE-Ego-Hand~\cite{aceegohand2026} on identical 600-frame streams and 32-frame synthetic fisheye clips.
-Under uncalibrated (blind) inference preserving raw metric world coordinates, \method{} achieves $53.2\,\text{mm}$ world hand MPJPE and $32.6\,\text{mm}$ online camera ATE---outperforming blind InfiniHand by $4.2\times$ in world hand accuracy ($223.5\,\text{mm}$) and $3.3\times$ in camera ATE ($107.6\,\text{mm}$), and outperforming blind HaWoR by nearly $10\times$ ($516.8\,\text{mm}$) while running $6.7\text{--}15.6\times$ faster eager ($35.0\,\text{FPS}$ vs.\ $2.2\text{--}5.2\,\text{FPS}$) and $22.1\text{--}51.3\times$ faster under zero-retrain CUDA-Graph streaming ($114.8\,\text{FPS}$ on A100).
-Even when competing methods are granted ground-truth pinhole intrinsics (\texttt{Cal.}), blind \method{} retains a $2.8\times$ advantage over calibrated InfiniHand ($151.1\,\text{mm}$) and a $4.5\times$ advantage over calibrated HaWoR ($236.8\,\text{mm}$).
-On synthetic fisheye clips, blind \method{} estimates focal length within $1.9\text{--}2.6\%$ error and reaches $54.9 / 42.2\,\text{mm}$ world error, closely tracking its own calibrated oracle ($50.3 / 36.0\,\text{mm}$) while blind HaWoR and InfiniHand degrade to $127\text{--}205\,\text{mm}$.
+Under uncalibrated (blind) inference preserving raw metric world coordinates, \method{} (\texttt{s17k} EMA) achieves $50.1\,\text{mm}$ world hand MPJPE ($46.2\,\text{mm}$ late-half) and $30.0\,\text{mm}$ online camera ATE ($2.0^\circ$ late rotation drift)---outperforming blind InfiniHand by $4.5\times$ in world hand accuracy ($223.5\,\text{mm}$) and $3.6\times$ in camera ATE ($107.6\,\text{mm}$), and outperforming blind HaWoR by over $10\times$ ($516.8\,\text{mm}$) while running at $78.5\,\text{FPS}$ pooled ($84.8\,\text{FPS}$ steady-state) and up to $114.8\,\text{FPS}$ under zero-retrain CUDA-Graph streaming on A100.
+Even when competing methods are granted ground-truth pinhole intrinsics (\texttt{Cal.}), blind \method{} retains a $3.0\times$ advantage over calibrated InfiniHand ($151.1\,\text{mm}$) and a $4.7\times$ advantage over calibrated HaWoR ($236.8\,\text{mm}$).
+On synthetic fisheye clips, blind \method{} estimates focal length within $1.6\text{--}3.5\%$ error and reaches $49.1 / 39.5\,\text{mm}$ world error, closely tracking its own calibrated oracle ($44.0 / 32.7\,\text{mm}$) while blind HaWoR and InfiniHand degrade to $127\text{--}205\,\text{mm}$.
 
 \paragraph{Honest Trade-Off Under Global $\mathrm{Sim}(3)$ Alignment.}
-Table~\ref{tab:main_baselines} deliberately surfaces an instructive distinction: when ground-truth intrinsics are given and full-sequence post-hoc $\mathrm{Sim}(3)$ alignment is allowed, calibrated HaWoR's offline SLAM attains lower $\mathrm{ATE}_{\mathrm{Sim}(3)}$ ($8.54\,\text{mm}$ vs.\ our $22.3\,\text{mm}$).
+Table~\ref{tab:main_baselines} deliberately surfaces an instructive distinction: when ground-truth intrinsics are given and full-sequence post-hoc $\mathrm{Sim}(3)$ alignment is allowed, calibrated HaWoR's offline SLAM attains lower $\mathrm{ATE}_{\mathrm{Sim}(3)}$ ($8.54\,\text{mm}$ vs.\ our $18.8\,\text{mm}$).
 Without post-hoc rescaling, however, its metric ATE jumps to $205.4\,\text{mm}$ and world hand error to $236.8\,\text{mm}$.
 Thus, \method{}'s distinct strength is \emph{closing all three gauges online to jointly place both camera and hands accurately in raw first-frame metric world coordinates under unknown optics}, rather than outperforming calibrated offline bundle adjustment on scale-aligned trajectory shape alone.
 
@@ -155,7 +155,7 @@ Thus, \method{}'s distinct strength is \emph{closing all three gauges online to 
 
 To eliminate any selection bias toward revisit-heavy clips, Table~\ref{tab:long_unbiased} evaluates \emph{all} $131$ eligible holdout sequences across H2O, HOT3D, ARCTIC, and OakInk2 using the exact same weights with cross-camera persistent static anchoring toggled ON versus OFF.
 Across all $115$ core holdout sequences (600f), camera-space hand error remains invariant ($48.0$ vs.\ $47.9\,\text{mm}$), isolating the gain purely to world-frame coordinate persistence: world hand MPJPE drops $2.78\times$ ($171.3\rightarrow 61.5\,\text{mm}$, median $53.7\,\text{mm}$), late world error drops $3.71\times$ ($270.2\rightarrow 72.8\,\text{mm}$), online ATE drops $4.04\times$ ($153.2\rightarrow 37.9\,\text{mm}$), and late rotation error drops $4.63\times$ ($18.9^\circ\rightarrow 4.08^\circ$), winning on $131/131$ ($100\%$) sequences in full-length ATE.
-Notice that the unbiased 115-sequence mean ($61.5\,\text{mm}$) is $8.3\,\text{mm}$ higher than the 2-sequence Table~\ref{tab:main_baselines} subset ($53.2\,\text{mm}$), driven primarily by two extreme one-way HOT3D excursion outliers, while the unbiased median ($53.7\,\text{mm}$) aligns closely.
+Notice that the unbiased 115-sequence mean ($61.5\,\text{mm}$, \texttt{s13k} EMA) is $11.4\,\text{mm}$ higher than the 2-sequence Table~\ref{tab:main_baselines} subset ($50.1\,\text{mm}$, \texttt{s17k} EMA), driven by both training progression and two extreme one-way HOT3D excursion outliers, while the unbiased median ($53.7\,\text{mm}$) remains close.
 
 On uncut multi-minute sequences (Table~\ref{tab:long_unbiased}b, Fig.~\ref{fig:multiminute}), disabling anchors causes errors to explode super-linearly: by $80\text{--}155\,\text{s}$ ($2400{+}\text{f}$), anchor-off HOT3D reaches $982.2\,\text{mm}$ ATE, $1450.1\,\text{mm}$ world hand error, and $142.0^\circ$ rotation drift.
 With persistent static anchors enabled, errors remain tightly bounded at $97.0\,\text{mm}$ mean ($53.8\,\text{mm}$ median) ATE, $112.3\,\text{mm}$ ($77.4\,\text{mm}$ median) world hand error, and $8.12^\circ$ rotation---a $10\text{--}18.5\times$ reduction ($20.5\text{--}20.8\times$ on OakInk2) inside a flat $600.1\,\text{MB}$ KV-cache.
